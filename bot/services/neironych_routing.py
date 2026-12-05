@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from typing import Any
 
@@ -122,6 +123,8 @@ async def configuration() -> dict[str, Any]:
         if not isinstance(value, dict):
             raise ContractError("Invalid Neironych routing configuration")
         settings = _normalise_settings(value)
+    if os.getenv("NEURONYCH_ONLY") == "1":
+        settings.update(media_enabled=True, text_enabled=True)
     global _snapshot
     _snapshot = settings
     return dict(settings)
@@ -141,6 +144,8 @@ async def media_model(product: str) -> str | None:
         return None
     model = settings["model_routes"].get(product) or MEDIA_ALIASES.get(product)
     if model is None:
+        if os.getenv("NEURONYCH_ONLY") == "1":
+            raise ProviderError("model_not_available")
         return None
     if model not in ACTIVE_MODELS or MODELS[model].kind not in {"image", "video"}:
         raise ContractError("Unsupported Neironych media model route")
