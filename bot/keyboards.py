@@ -710,9 +710,9 @@ def get_image_model_selection_keyboard(current_service: str = "banana_pro"):
     builder = InlineKeyboardBuilder()
     model_rows = [
         ("nano-banana-2-lite", "model_nano_banana_2_lite", "🐾 " + get_image_model_label("nano-banana-2-lite") + " 🔥 НОВИНКА", preset_manager.get_generation_cost("nano-banana-2-lite")),
-        ("seedream_5_pro", "model_seedream_5_pro", "🌟 " + get_image_model_label("seedream_5_pro") + " 🔥 НОВИНКА", 2),
         ("banana_pro", "model_banana_pro", "💎 " + get_image_model_label("banana_pro"), preset_manager.get_generation_cost("nano-banana-pro")),
         ("banana_2", "model_banana_2", "🐾 " + get_image_model_label("banana_2"), preset_manager.get_generation_cost("banana_2")),
+        ("seedream_5_pro", "model_seedream_5_pro", "🌟 " + get_image_model_label("seedream_5_pro") + " 🔥 НОВИНКА", 2),
         ("seedream_edit", "model_seedream_edit", "🖌 " + get_image_model_label("seedream_edit"), preset_manager.get_generation_cost("seedream_edit")),
         ("grok_imagine_i2i", "model_grok_i2i", "🧠 " + get_image_model_label("grok_imagine_i2i"), preset_manager.get_generation_cost("grok_imagine_i2i")),
         ("wan_27", "model_wan_27", "🧪 " + get_image_model_label("wan_27"), preset_manager.get_generation_cost("wan_27")),
