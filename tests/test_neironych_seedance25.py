@@ -63,5 +63,22 @@ def test_seedance25_features_not_in_partner_contract_keep_existing_provider():
     assert seedance25_native_options(_payload(output_format="mov")) is None
     assert seedance25_native_options(_payload(web_search=True)) is None
     assert seedance25_native_options(_payload(nsfw_checker=True)) is None
-    assert seedance25_native_options(_payload(generate_audio=False)) is None
+    audio_off = seedance25_native_options(_payload(generate_audio=False))
+    assert audio_off is not None
+    assert audio_off["generate_audio"] is False
     assert seedance25_native_options(_payload(ratio="adaptive")) is None
+
+
+def test_minimax_product_defaults_translate_to_provider_resolution():
+    from bot.services.neironych_entrypoints import video_options
+
+    options = video_options(
+        product="minimax_h3",
+        generation_type="imgtxt",
+        duration=5,
+        ratio="16:9",
+        resolution="720p",
+        start="https://media.example/start.png",
+    )
+    assert options["resolution"] == "768p"
+    assert options["ratio"] == "adaptive"

@@ -5,9 +5,11 @@ def test_happyfox_docker_prune_is_age_bounded_and_never_prunes_volumes() -> None
     script = Path("scripts/happyfox_docker_prune.sh").read_text(encoding="utf-8")
 
     assert "120h" in script
-    assert 'docker container prune -f --filter "until=$MAX_AGE"' in script
-    assert 'docker image prune -af --filter "until=$MAX_AGE"' in script
-    assert 'docker builder prune -af --filter "until=$MAX_AGE"' in script
+    assert 'docker container prune -f --filter "until=$MAX_AGE" --filter "label=com.docker.compose.project=foxgen"' in script
+    assert 'docker container prune -f --filter "until=$MAX_AGE" --filter "label=com.docker.compose.project=foxgen-happyfox"' in script
+    assert 'docker image prune -af --filter "until=$MAX_AGE" --filter "label=org.opencontainers.image.source=https://github.com/Bambale0/foxgen"' in script
+    assert "docker builder prune" not in script
+    assert "shared BuildKit cache" in script
     assert "docker volume prune" not in script
     assert "--volumes" not in script
     assert "flock -n" in script

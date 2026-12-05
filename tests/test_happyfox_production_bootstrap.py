@@ -127,6 +127,33 @@ def test_bootstrap_recovers_channel_credentials_from_protected_server_env() -> N
     assert values["INSTAGRAM_IG_USER_ID"] == "17890000000000001"
 
 
+def test_bootstrap_preserves_neironych_provider_configuration_only_from_happyfox_runtime() -> None:
+    legacy = _legacy()
+    legacy["NEURONYCH_API_KEY"] = "legacy-neironych-key-must-not-be-imported"
+    existing = {
+        "NEURONYCH_API_ENABLED": "1",
+        "NEURONYCH_API_KEY": "happyfox-neironych-key",
+        "NEURONYCH_API_BASE_URL": "https://api.xn--e1aikcel5c5a.online",
+        "NEURONYCH_API_TIMEOUT": "120",
+        "NEURONYCH_API_POLL_INTERVAL": "15",
+        "NEURONYCH_MAX_IMAGE_BYTES": "33554432",
+    }
+
+    values = build_runtime_values(
+        legacy,
+        existing,
+        database_name="happyfox",
+        redis_db=6,
+    )
+
+    assert values["NEURONYCH_API_ENABLED"] == "1"
+    assert values["NEURONYCH_API_KEY"] == "happyfox-neironych-key"
+    assert values["NEURONYCH_API_BASE_URL"] == "https://api.xn--e1aikcel5c5a.online"
+    assert values["NEURONYCH_API_TIMEOUT"] == "120"
+    assert values["NEURONYCH_API_POLL_INTERVAL"] == "15"
+    assert values["NEURONYCH_MAX_IMAGE_BYTES"] == "33554432"
+
+
 def test_bootstrap_preserves_explicit_yookassa_configuration() -> None:
     legacy = _legacy()
     legacy.update(
@@ -149,6 +176,24 @@ def test_bootstrap_preserves_explicit_yookassa_configuration() -> None:
     assert values["YOOKASSA_WEBHOOK_PATH"] == "/yookassa/webhook"
     assert values["YOOKASSA_RETURN_URL"] == values["MINI_APP_URL"]
     assert validate(values) == []
+
+
+def test_enabled_neironych_requires_key_and_valid_https_origin() -> None:
+    values = build_runtime_values(
+        _legacy(),
+        {"NEURONYCH_API_ENABLED": "1"},
+        database_name="happyfox",
+        redis_db=6,
+    )
+    errors = validate(values)
+    assert (
+        "NEURONYCH_API_KEY or NEURONYCH_API_KEY_FILE is required when NEURONYCH_API_ENABLED=1"
+        in errors
+    )
+
+    values["NEURONYCH_API_KEY"] = "partner-secret"
+    values["NEURONYCH_API_BASE_URL"] = "http://api.example.test"
+    assert "NEURONYCH_API_BASE_URL must be an HTTPS origin without path or credentials" in validate(values)
 
 
 def test_database_url_normalizes_asyncpg_and_changes_database_only() -> None:
@@ -243,15 +288,17 @@ def test_happyfox_deploy_stops_only_legacy_app_tier_and_has_public_rollback() ->
     assert "CUTOVER_RESTART_ON_FAILURE" in generic
 
 
-def test_production_workflow_syncs_with_server_gh_before_deploy() -> None:
+def test_production_workflow_syncs_with_public_git_before_deploy() -> None:
     workflow = Path(".github/workflows/deploy-production.yml").read_text(encoding="utf-8")
 
-    sync_index = workflow.index("Sync exact main on HappyFox host with gh")
+    sync_index = workflow.index("Sync exact main on HappyFox host")
     deploy_index = workflow.index("Deploy exact HappyFox commit to dedicated host")
     assert sync_index < deploy_index
     assert "/opt/happyfox/repo" in workflow
-    assert "gh auth setup-git" in workflow
-    assert "gh api repos/Bambale0/foxgen/commits/main --jq .sha" in workflow
+    assert "git ls-remote" in workflow
+    assert "gh auth" not in workflow
+    sync_step = workflow.split("Sync exact main on HappyFox host", 1)[1].split("Deploy exact HappyFox commit to dedicated host", 1)[0]
+    assert "gh api" not in sync_step
     assert "deploy_happyfox_dedicated.sh" in workflow
     assert "HAPPYFOX_DATABASE_NAME=happyfox_cutover" in workflow
     assert "HAPPYFOX_RUNTIME_ENV" not in workflow

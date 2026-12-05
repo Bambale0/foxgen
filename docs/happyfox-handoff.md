@@ -24,7 +24,7 @@ Redis namespace:   foxgen_happyfox
 Production branch: main
 ```
 
-Telegram uses the native system menu as the quick-command launcher; the Mini App remains available from the bot's main keyboard. Current Telegram transport uses an `apix` ingress/egress relay while application state remains exclusively on the dedicated `happyfox` host.
+Telegram uses the native system menu as the quick-command launcher; the Mini App remains available from the bot's main keyboard. Current Telegram ingress and outbound Bot API traffic run directly on neuron (`94.26.90.168`); APiX is not part of the production path.
 
 Configuration contract: `.env.happyfox.example`.
 

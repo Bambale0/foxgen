@@ -6,6 +6,7 @@ import inspect
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from bot.services.preset_manager import preset_manager
+from bot.services import neironych_routing
 
 STANDARD_VIDEO_TYPES = {"text", "imgtxt", "video"}
 DEDICATED_VIDEO_MODELS = {"seedance_2_5"}
@@ -149,7 +150,7 @@ def _model_rows(current_v_type: str, current_model: str) -> list[list[InlineKeyb
         InlineKeyboardButton(
             text=(
                 f"{'✅ ' if _is_selected_model(current_model, model) else ''}"
-                f"{VIDEO_MODEL_LABELS[model]} • {_model_price_label(model)}"
+                f"{neironych_routing.media_label(model, VIDEO_MODEL_LABELS[model])} • {_model_price_label(model)}"
             ),
             callback_data=f"v_model_{model}",
         )
@@ -176,7 +177,7 @@ def _paw_text(text: str) -> str:
     for old, new in replacements:
         value = value.replace(old, new)
     # Nano Banana is a real model name, not the HappyFox currency.
-    return value.replace("🐾 Nano Banana", "✨ Nano Banana")
+    return value.replace("✨ Nano Banana", "✨ Nano Banana")
 
 
 def _copy_button_with_paws(button: InlineKeyboardButton) -> InlineKeyboardButton:

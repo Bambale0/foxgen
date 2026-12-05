@@ -10,8 +10,8 @@ PR -> main
   -> merge
   -> CI green on main merge SHA
   -> Deploy HappyFox production
-  -> pinned SSH to happyfox
-  -> server-side gh verifies current main SHA
+  -> pinned SSH to neuron (94.26.90.168)
+  -> public git ls-remote verifies current main SHA
   -> exact checkout + backup + build + health gates
 ```
 
@@ -29,9 +29,8 @@ The workflow verifies:
 
 - deployment configuration;
 - pinned SSH configuration and dedicated HappyFox SSH host key;
-- server-side GitHub CLI availability/authentication;
-- `Bambale0/foxgen:main` through `gh api`;
-- exact commit checkout after `gh auth setup-git`;
+- public Git fetch and `git ls-remote` verification of `Bambale0/foxgen:main`;
+- exact commit checkout without a GitHub CLI login or repository token on the production host;
 - isolated PostgreSQL/Redis/runtime preflight;
 - exact backend + landing/Mini App static deployment;
 - Telegram webhook/quick-command reconciliation and MAX subscription reconciliation;
@@ -40,25 +39,23 @@ The workflow verifies:
 
 CI also builds/verifies the production Docker image before deployment.
 
-## Production host GitHub CLI
+## Production host source synchronization
 
-Production source synchronization runs on `happyfox` through the GitHub CLI. Required checks:
+Production source synchronization runs on `neuron` (`94.26.90.168`) through the public HTTPS Git origin. Required checks:
 
 ```bash
-gh --version
-gh auth status -h github.com
-gh api repos/Bambale0/foxgen/commits/main --jq .sha
+git remote get-url origin
+git ls-remote origin refs/heads/main
+git rev-parse HEAD
 ```
 
-The checkout lives at:
+The production host does not need a GitHub CLI login or repository token. The checkout lives at:
 
 ```text
 /opt/happyfox/repo
 ```
 
-The deploy workflow calls `gh auth setup-git` on the host before the exact `git fetch/reset`. This means Git authentication is derived from the host's authenticated `gh` session rather than from a repository credential copied by Actions.
-
-The `gh` auth file and production runtime env files are secrets. Do not print their values into CI logs, shell history, docs, or support output.
+The deploy workflow verifies the current main SHA with `git ls-remote` and fetches the exact commit over the repository's public HTTPS origin. The production host does not need a GitHub CLI login or a repository access token. Runtime `.env` files remain secrets and must never be printed into CI logs, shell history, docs or support output.
 
 ## Server-authoritative runtime
 
@@ -66,13 +63,14 @@ Every deploy canonicalizes the public production topology and safety invariants 
 
 ```text
 landing:  https://happy-fox.online
-Mini App: https://app.happy-fox.online/mini-app/
+Telegram Mini App: https://app.happy-fox.online/mini-app/
+MAX Mini App: https://max.happy-fox.online/mini-app/
 API:      https://api.happy-fox.online
 DB:       happyfox_cutover
 PERSIST_PROVIDER_RESULTS=1
 ```
 
-Telegram's webhook remains `https://api.happy-fox.online/webhook`; its fixed relay IP is part of the current production network workaround. Channel credentials remain in the protected server overlay.
+Telegram's webhook remains `https://api.happy-fox.online/webhook` and is pinned directly to the neuron origin IP `94.26.90.168`; there is no APiX relay. Channel credentials remain in the protected server overlay.
 
 ## Source-of-truth rule
 
@@ -96,7 +94,7 @@ Required evidence chain:
 ```text
 PR head SHA == tested PR SHA
 merge/main SHA == tested main SHA
-server gh main SHA == deploy target SHA
+server origin/main SHA == deploy target SHA
 production checkout == deploy target SHA
 runtime/static revision == deploy target SHA
 ```

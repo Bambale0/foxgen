@@ -14,6 +14,17 @@ DEFAULT_DATABASE_NAME = "happyfox"
 DEFAULT_POSTGRES_CONTAINER = "foxgen-postgres-1"
 DEFAULT_REDIS_CONTAINER = "foxgen-redis-1"
 _TRUE_VALUES = {"1", "true", "yes", "on"}
+_NEURONYCH_RUNTIME_KEYS = (
+    "NEURONYCH_API_ENABLED",
+    "NEURONYCH_API_KEY",
+    "NEURONYCH_API_KEY_FILE",
+    "NEURONYCH_API_BASE_URL",
+    "NEURONYCH_API_TIMEOUT",
+    "NEURONYCH_API_POLL_INTERVAL",
+    "NEURONYCH_MAX_JSON_BYTES",
+    "NEURONYCH_MAX_IMAGE_BYTES",
+    "NEURONYCH_MAX_VIDEO_BYTES",
+)
 _CHANNEL_RUNTIME_KEYS = (
     "SUPPORT_CONTACT",
     "INSTAGRAM_ENABLED",
@@ -365,6 +376,13 @@ def build_runtime_values(
         if value:
             values[key] = value
 
+    # Neironych is a separate partner integration. Preserve only the explicit
+    # HappyFox runtime values; never import a similarly named legacy credential.
+    for key in _NEURONYCH_RUNTIME_KEYS:
+        value = existing.get(key, "").strip()
+        if value:
+            values[key] = value
+
     if values.get("YOOKASSA_SHOP_ID") and values.get("YOOKASSA_SECRET_KEY"):
         values.setdefault("YOOKASSA_WEBHOOK_PATH", "/yookassa/webhook")
         values.setdefault("YOOKASSA_RETURN_URL", mini_app_url)
@@ -454,7 +472,6 @@ def main() -> int:
     existing = pin_public_origin(parse_env(runtime_path), public_origin)
 
     backup_legacy_database(project_dir, postgres_container)
-    ensure_happyfox_database(project_dir, postgres_container, database_name)
 
     if existing.get("REDIS_URL", "").strip():
         redis_path = urlsplit(existing["REDIS_URL"]).path.lstrip("/")
@@ -474,6 +491,23 @@ def main() -> int:
         database_name=database_name,
         redis_db=redis_db,
     )
+
+    restore_result = _run(
+        [
+            sys.executable,
+            str(project_dir / "scripts" / "restore_happyfox_legacy_dump.py"),
+            "--database-name",
+            database_name,
+            "--postgres-container",
+            postgres_container,
+        ]
+    )
+    if restore_result.stdout.strip():
+        print(restore_result.stdout.strip())
+
+    # Apply the current release schema only after the verified legacy data is
+    # restored. The schema file is idempotent and adds any new release tables.
+    ensure_happyfox_database(project_dir, postgres_container, database_name)
     write_runtime_env(runtime_path, values)
     if public_origin:
         print(f"happyfox_public_origin={values['WEBHOOK_HOST']}")

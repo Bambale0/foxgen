@@ -1,0 +1,275 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "claude-fable-5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "claude-fable-5-1",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "claude-fable-5-2",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "claude-opus-4-8",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "claude-opus-5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "claude-opus-5-5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "claude-sonnet-5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gemini-4-argon",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gemini-4-carbon",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gemini-4-neon",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gemini-omni-1.2-flash",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "glm-5.1",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "glm-5.2",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "glm-5.3",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "glm-5.3-flash",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "glm-5.3-flashx",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-5.6-terra",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-6-astra",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-image-2",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-image-2.5-flare",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-image-2.5-sunburst",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-image-2.6-flare",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "gpt-image-2.6-sunburst",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "grok-4.5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "grok-4.7",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "grok-imagine-video-1.5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "kimi-k2.6",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "kimi-k2.7-code",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "kimi-k3",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "kimi-k3.1-pro-highspeed",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "kling-4.0",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "minimax-h3",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "nano-banana-2",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "nano-banana-2-lite",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "nano-banana-2.1",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "nano-banana-pro",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "qwen3.8-max",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "seedance-2.0",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "seedance-2.5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "seedance-2.5-flash",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "seedream-5.0-flash",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "seedream-5.0-pro",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "seedream-5.5",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "wan-3",
+      "object": "model",
+      "owned_by": "neironych"
+    },
+    {
+      "id": "wan-3-prime",
+      "object": "model",
+      "owned_by": "neironych"
+    }
+  ]
+}

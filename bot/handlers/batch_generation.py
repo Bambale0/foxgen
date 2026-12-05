@@ -1,10 +1,8 @@
-import asyncio
 import logging
 from typing import Optional
 
 from aiogram import Bot, F, Router, types
 from aiogram.fsm.context import FSMContext
-from aiogram.types import InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from bot.config import config
@@ -12,7 +10,6 @@ from bot.database import add_credits, check_can_afford, deduct_credits, get_user
 from bot.keyboards import get_main_menu_button_keyboard, get_main_menu_keyboard
 from bot.services.batch_service import BatchStatus, batch_service
 from bot.services.gemini_service import gemini_service
-from bot.services.preset_manager import preset_manager
 from bot.states import GenerationStates
 
 logger = logging.getLogger(__name__)
@@ -36,7 +33,7 @@ def get_batch_confirmation_keyboard(job_id: str, cost: int):
     """Подтверждение пакетной генерации"""
     builder = InlineKeyboardBuilder()
 
-    builder.button(text=f"▶️ Запустить за {cost}🍌", callback_data=f"batchrun_{job_id}")
+    builder.button(text=f"▶️ Запустить за {cost}🐾", callback_data=f"batchrun_{job_id}")
     builder.button(text="🔙 Отмена", callback_data="cancel_batch")
     builder.button(text="🏠 Главное меню", callback_data="back_main")
 
@@ -81,10 +78,10 @@ def get_upscale_options_keyboard(job_id: str, item_index: int):
     builder = InlineKeyboardBuilder()
 
     builder.button(
-        text="📐 2K (3 🍌)", callback_data=f"upscale_{job_id}_{item_index}_2K_3"
+        text="📐 2K (3 🐾)", callback_data=f"upscale_{job_id}_{item_index}_2K_3"
     )
     builder.button(
-        text="🖼 4K (7 🍌)", callback_data=f"upscale_{job_id}_{item_index}_4K_10"
+        text="🖼 4K (7 🐾)", callback_data=f"upscale_{job_id}_{item_index}_4K_10"
     )
     builder.button(text="🔙 Назад к результатам", callback_data=f"batchback_{job_id}")
     builder.button(text="🏠 Главное меню", callback_data="back_main")
@@ -160,7 +157,7 @@ async def show_batch_edit_start(callback: types.CallbackQuery, state: FSMContext
 
     text = (
         f"🎨 <b>Редактирование по референсам</b>"
-        f"🍌 Ваш баланс: <code>{user_credits}</code> бананов"
+        f"🐾 Ваш баланс: <code>{user_credits}</code> лапок"
         f"<b>Как это работает:</b>\n"
         f"1. Загрузите <b>главное фото</b> для редактирования\n"
         f"2. Добавьте до <b>14 референсных изображений</b> (стиль, персонажи, объекты)\n"
@@ -175,7 +172,7 @@ async def show_batch_edit_start(callback: types.CallbackQuery, state: FSMContext
         f"• До 10 объектов с высокой точностью\n"
         f"• До 4 персонажей для консистентности\n"
         f"• Перенос стиля, композиции, цветов"
-        f"💰 Стоимость: <b>4🍌</b> (Pro модель, 4K, сохранение лиц)"
+        f"💰 Стоимость: <b>4🐾</b> (Pro модель, 4K, сохранение лиц)"
         f"<i>📸 Отправьте главное фото для редактирования:</i>"
     )
 
@@ -219,7 +216,6 @@ async def process_batch_image(message: types.Message, state: FSMContext):
         )
         return
 
-    user_id = message.from_user.id
     data = await state.get_data()
     main_image = data.get("main_image")
     ref_images = data.get("reference_images", [])
@@ -229,11 +225,11 @@ async def process_batch_image(message: types.Message, state: FSMContext):
         await state.update_data(main_image=image_data)
 
         await message.answer(
-            f"✅ <b>Главное фото загружено!</b>"
-            f"Теперь вы можете:\n"
-            f"• Добавить до <b>14 референсных изображений</b> (стиль, персонажи, объекты)\n"
-            f"• Или нажать «Готово» чтобы продолжить без референсов"
-            f"📎 Референсов добавлено: <code>0/9</code>",
+            "✅ <b>Главное фото загружено!</b>"
+            "Теперь вы можете:\n"
+            "• Добавить до <b>14 референсных изображений</b> (стиль, персонажи, объекты)\n"
+            "• Или нажать «Готово» чтобы продолжить без референсов"
+            "📎 Референсов добавлено: <code>0/9</code>",
             reply_markup=get_batch_upload_keyboard(),
             parse_mode="HTML",
         )
@@ -241,8 +237,8 @@ async def process_batch_image(message: types.Message, state: FSMContext):
         # Добавляем как референс
         if len(ref_images) >= 9:
             await message.answer(
-                f"⚠️ <b>Достигнут лимит референсов (14)</b>"
-                f"Нажмите «Готово» чтобы продолжить.",
+                "⚠️ <b>Достигнут лимит референсов (14)</b>"
+                "Нажмите «Готово» чтобы продолжить.",
                 reply_markup=get_batch_upload_keyboard(),
                 parse_mode="HTML",
             )
@@ -284,7 +280,7 @@ async def batch_done_upload(callback: types.CallbackQuery, state: FSMContext):
     await callback.message.edit_text(
         f"✏️ <b>Введите промпт</b>"
         f"🎨 <b>Режим:</b> Редактирование по референсам\n"
-        f"💰 Стоимость: <code>{cost}</code>🍌 (Pro модель, до 9 референсов)"
+        f"💰 Стоимость: <code>{cost}</code>🐾 (Pro модель, до 9 референсов)"
         f"📸 Главное фото: ✅ Загружено\n"
         f"📎 Референсов: <code>{ref_count}/9</code>"
         f"Опишите, <b>что нужно сделать</b> с главным фото:\n"
@@ -311,7 +307,6 @@ async def process_batch_prompt(message: types.Message, state: FSMContext):
     # Получаем изображения из состояния (FSM state), а не из глобального словаря
     data = await state.get_data()
     main_image = data.get("main_image")
-    ref_images = data.get("reference_images", [])
 
     if not main_image:
         await message.answer("❌ Ошибка: фото не найдены. Начните заново.")
@@ -357,9 +352,9 @@ async def process_batch_aspect_ratio(callback: types.CallbackQuery, state: FSMCo
 
     if not is_admin and user_credits < cost:
         await callback.message.edit_text(
-            f"❌ <b>Недостаточно бананов!</b>"
-            f"Требуется: <code>{cost}</code>🍌\n"
-            f"Доступно: <code>{user_credits}</code>🍌"
+            f"❌ <b>Недостаточно лапок!</b>"
+            f"Требуется: <code>{cost}</code>🐾\n"
+            f"Доступно: <code>{user_credits}</code>🐾"
             f"💳 Пополните баланс.",
             reply_markup=get_main_menu_keyboard(),
         )
@@ -379,7 +374,7 @@ async def process_batch_aspect_ratio(callback: types.CallbackQuery, state: FSMCo
         f"📎 Референсов: <code>{ref_count}/9</code>\n"
         f"📐 Формат: <code>{aspect_ratio}</code>\n"
         f"🤖 Модель: <code>Gemini 3 Pro</code> (4K)\n"
-        f"💰 Стоимость: <code>{cost}</code>🍌"
+        f"💰 Стоимость: <code>{cost}</code>🐾"
         f"<i>Нажмите кнопку ниже для запуска:</i>",
         reply_markup=get_batch_confirmation_keyboard("ref_edit", cost),
         parse_mode="HTML",
@@ -402,10 +397,10 @@ async def execute_batch(callback: types.CallbackQuery, state: FSMContext, bot: B
         await callback.answer("Ошибка: главное фото не найдено", show_alert=True)
         return
 
-    # Списываем кредиты
+    # Списываем лапки
     success = await deduct_credits(user_id, cost)
     if not success:
-        await callback.answer("Ошибка списания кредитов", show_alert=True)
+        await callback.answer("Ошибка списания лапок", show_alert=True)
         return
 
     await callback.answer("🚀 Запускаю редактирование с референсами...")
@@ -437,13 +432,13 @@ async def execute_batch(callback: types.CallbackQuery, state: FSMContext, bot: B
         # Удаляем сообщение прогресса
         try:
             await progress_msg.delete()
-        except Exception as e:
+        except Exception:
             pass
 
         if _is_binary_image_payload(result):
             # Сохраняем результат
             result_bytes = bytes(result)
-            saved_url = _save_uploaded_file(result_bytes, "png")
+            _save_uploaded_file(result_bytes, "png")
 
             # Отправляем результат
             await callback.message.answer_photo(
@@ -453,7 +448,7 @@ async def execute_batch(callback: types.CallbackQuery, state: FSMContext, bot: B
                     f"🎨 Режим: Редактирование с референсами\n"
                     f"📎 Референсов использовано: <code>{len(ref_images)}</code>\n"
                     f"📐 Формат: <code>{aspect_ratio}</code>\n"
-                    f"💰 Стоимость: <code>{cost}</code>🍌"
+                    f"💰 Стоимость: <code>{cost}</code>🐾"
                     f"<i>Сохраните изображение, если нужно</i>"
                 ),
                 reply_markup=get_main_menu_keyboard(await get_user_credits(user_id)),
@@ -465,24 +460,24 @@ async def execute_batch(callback: types.CallbackQuery, state: FSMContext, bot: B
                     "Batch edit returned non-binary payload: %s",
                     type(result).__name__,
                 )
-            # Возвращаем кредиты при неудаче
+            # Возвращаем лапки при неудаче
             await add_credits(user_id, cost)
             await callback.message.answer(
                 "❌ <b>Не удалось отредактировать изображение</b>\n"
                 "Попробуйте другой промпт или референсы.\n"
-                "Кредиты возвращены.",
+                "Лапки возвращены.",
                 reply_markup=get_main_menu_keyboard(),
                 parse_mode="HTML",
             )
 
     except Exception as e:
         logger.exception(f"Reference editing failed: {e}")
-        # Возвращаем кредиты при ошибке
+        # Возвращаем лапки при ошибке
         await add_credits(user_id, cost)
         await callback.message.answer(
             "❌ <b>Ошибка редактирования</b>\n"
             f"<code>{str(e)[:100]}</code>\n"
-            "Кредиты возвращены.",
+            "Лапки возвращены.",
             reply_markup=get_main_menu_keyboard(),
             parse_mode="HTML",
         )
@@ -500,7 +495,7 @@ async def show_batch_results(
         # Полный возврат
         await add_credits(callback.from_user.id, job.total_cost)
         await callback.message.answer(
-            "❌ <b>Все редактирования не удались</b>\n" "Кредиты полностью возвращены.",
+            "❌ <b>Все редактирования не удались</b>\n" "Лапки полностью возвращены.",
             reply_markup=get_main_menu_keyboard(),
             parse_mode="HTML",
         )
@@ -516,7 +511,7 @@ async def show_batch_results(
         f"✅ <b>Пакетное редактирование завершено!</b>"
         f"📊 Успешно: <code>{len(successful)}/{len(job.items)}</code>\n"
         f"⏱ Время: <code>{duration:.1f}</code> сек\n"
-        f"🍌 Стоимость: <code>{job.total_cost}</code>🍌"
+        f"🐾 Стоимость: <code>{job.total_cost}</code>🐾"
         f"<i>Нажмите номер для просмотра в полном размере</i>"
     )
 
@@ -595,7 +590,7 @@ async def show_upscale_options(callback: types.CallbackQuery):
 
     await callback.message.edit_caption(
         caption=f"🔍 <b>Апскейл варианта {item_index + 1}</b>"
-        f"🍌 Доступно: <code>{user_credits}</code>🍌"
+        f"🐾 Доступно: <code>{user_credits}</code>🐾"
         f"Выберите качество:",
         reply_markup=get_upscale_options_keyboard(job_id, item_index),
         parse_mode="HTML",
@@ -614,7 +609,7 @@ async def execute_upscale(callback: types.CallbackQuery):
 
     # Проверяем возможность оплаты (админы могут бесплатно)
     if not await check_can_afford(callback.from_user.id, cost):
-        await callback.answer(f"Нужно {cost} кредитов", show_alert=True)
+        await callback.answer(f"Нужно {cost} лапок", show_alert=True)
         return
 
     # Списываем (админам - бесплатно)
@@ -637,7 +632,7 @@ async def execute_upscale(callback: types.CallbackQuery):
                 ),
                 caption=f"✅ <b>Апскейл завершён!</b>"
                 f"🖼 Разрешение: <code>{resolution}</code>\n"
-                f"🍌 Стоимость: <code>{cost}</code>🍌",
+                f"🐾 Стоимость: <code>{cost}</code>🐾",
                 parse_mode="HTML",
             )
         else:
@@ -647,12 +642,12 @@ async def execute_upscale(callback: types.CallbackQuery):
                     type(result).__name__,
                 )
             await add_credits(callback.from_user.id, cost)
-            await callback.message.answer("❌ Ошибка апскейла. Бананы возвращены.")
+            await callback.message.answer("❌ Ошибка апскейла. Лапки возвращены.")
 
     except Exception as e:
         logger.exception(f"Upscale failed: {e}")
         await add_credits(callback.from_user.id, cost)
-        await callback.message.answer("❌ Ошибка. Кредиты возвращены.")
+        await callback.message.answer("❌ Ошибка. Лапки возвращены.")
 
 
 @router.callback_query(F.data.startswith("batchdownload_"))

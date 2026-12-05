@@ -12,7 +12,7 @@ async def test_shared_ai_assistant_uses_selected_neironych_model_without_kie(mon
     captured = {}
 
     async def selected(_requested=None):
-        return "gpt-5.6-luna"
+        return "gpt-6.2-sol"
 
     class FakeClient:
         async def submit(self, request):
@@ -31,7 +31,7 @@ async def test_shared_ai_assistant_uses_selected_neironych_model_without_kie(mon
 
     assert result == "native answer"
     request = captured["request"]
-    assert request.model.id == "gpt-5.6-luna"
+    assert request.model.id == "gpt-6.2-sol"
     assert request.key == "telegram-42-777"
     assert "Что выбрать?" in request.payload["input"]
 

@@ -125,6 +125,7 @@ def test_prompt_feed_schema_repair_is_registered_as_migration_v2() -> None:
         (1, "unique payment provider identity"),
         (2, "prompt feed compatibility columns"),
         (3, "durable payment buyer notifications"),
+        (4, "Neironych Primary full catalogue routing v2"),
     ]
 
 

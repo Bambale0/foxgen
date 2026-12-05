@@ -23,7 +23,6 @@ REQUIRED = (
     "DATABASE_URL",
     "REDIS_URL",
     "REDIS_PREFIX",
-    "KIE_AI_API_KEY",
     "KIE_AI_WEBHOOK_SECRET",
     "INTERNAL_API_SECRET",
 )
@@ -100,6 +99,14 @@ def validate(values: dict[str, str]) -> list[str]:
     if product_id != "happyfox":
         errors.append(f"PRODUCT_ID must be happyfox, got {product_id!r}")
 
+    if values.get("NEURONYCH_ONLY") == "1":
+        if not _enabled(values, "NEURONYCH_API_ENABLED"):
+            errors.append("NEURONYCH_ONLY requires NEURONYCH_API_ENABLED")
+        if values.get("KIE_AI_API_KEY", "").strip():
+            errors.append("Remove KIE_AI_API_KEY in Neironych-only mode")
+    elif not values.get("KIE_AI_API_KEY", "").strip():
+        errors.append("KIE_AI_API_KEY is required")
+
     for key in REQUIRED:
         if not values.get(key, "").strip():
             errors.append(f"{key} is required")
@@ -147,6 +154,29 @@ def validate(values: dict[str, str]) -> list[str]:
         errors.append(
             "PERSIST_PROVIDER_RESULTS must be enabled in production so generation history does not depend on provider URLs"
         )
+
+    if _enabled(values, "NEURONYCH_API_ENABLED"):
+        if not (
+            values.get("NEURONYCH_API_KEY", "").strip()
+            or values.get("NEURONYCH_API_KEY_FILE", "").strip()
+        ):
+            errors.append(
+                "NEURONYCH_API_KEY or NEURONYCH_API_KEY_FILE is required when NEURONYCH_API_ENABLED=1"
+            )
+        base_url = values.get(
+            "NEURONYCH_API_BASE_URL", "https://api.xn--e1aikcel5c5a.online"
+        ).strip()
+        parsed_provider_url = urlsplit(base_url)
+        if (
+            parsed_provider_url.scheme != "https"
+            or not parsed_provider_url.hostname
+            or parsed_provider_url.username
+            or parsed_provider_url.password
+            or parsed_provider_url.path
+            or parsed_provider_url.query
+            or parsed_provider_url.fragment
+        ):
+            errors.append("NEURONYCH_API_BASE_URL must be an HTTPS origin without path or credentials")
 
     admin_ids = values.get("ADMIN_IDS", "").strip()
     if admin_ids and not re.fullmatch(r"\d+(?:\s*,\s*\d+)*", admin_ids):

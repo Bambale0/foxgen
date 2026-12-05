@@ -241,7 +241,7 @@ def _patch_payments() -> None:
         config.lava_offer_id_for_package(package_id),
         currency or config.lava_currency_for_package(package_id),
     )
-    """
+    """.rstrip()
     if old_offer in text:
         text = text.replace(old_offer, new_offer, 1)
     elif new_offer not in text:

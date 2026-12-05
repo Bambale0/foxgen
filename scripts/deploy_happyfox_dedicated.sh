@@ -10,8 +10,7 @@ APP_ORIGIN="${HAPPYFOX_APP_ORIGIN:-}"
 MAX_APP_ORIGIN="${HAPPYFOX_MAX_APP_ORIGIN:-$APP_ORIGIN}"
 LANDING_ORIGIN="${HAPPYFOX_LANDING_ORIGIN:-}"
 DATABASE_NAME="${HAPPYFOX_DATABASE_NAME:-happyfox_cutover}"
-TELEGRAM_RELAY_IP="${HAPPYFOX_TELEGRAM_RELAY_IP:-2.27.160.11}"
-GITHUB_REPO="${HAPPYFOX_GITHUB_REPO:-Bambale0/foxgen}"
+TELEGRAM_WEBHOOK_IP="${HAPPYFOX_TELEGRAM_WEBHOOK_IP:-94.26.90.168}"
 RUNTIME_ENV="$PROJECT_DIR/.env.happyfox.runtime"
 
 [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || {
@@ -35,21 +34,26 @@ if [[ -n "$LANDING_ORIGIN" && ! "$LANDING_ORIGIN" =~ ^https://[^/]+$ ]]; then
 fi
 
 cd "$PROJECT_DIR"
+command -v docker >/dev/null 2>&1 || {
+  echo "Docker CLI is required on the HappyFox production host" >&2
+  exit 1
+}
+docker compose version >/dev/null 2>&1 || {
+  echo "Docker Compose v2 plugin is required on the HappyFox production host" >&2
+  exit 1
+}
+docker buildx version >/dev/null 2>&1 || {
+  echo "Docker Buildx CLI plugin is required on the HappyFox production host" >&2
+  exit 1
+}
 [[ -s .env && -s "$RUNTIME_ENV" ]] || {
   echo "HappyFox production env files are missing" >&2
   exit 1
 }
-command -v gh >/dev/null 2>&1 || {
-  echo "GitHub CLI (gh) is required on the HappyFox production host" >&2
-  exit 1
-}
-gh auth status -h github.com >/dev/null 2>&1 || {
-  echo "GitHub CLI is not authenticated on the HappyFox production host" >&2
-  exit 1
-}
-main_sha="$(gh api "repos/${GITHUB_REPO}/commits/main" --jq .sha)"
+origin_url="$(git remote get-url origin)"
+main_sha="$(git ls-remote "$origin_url" refs/heads/main | awk '{print $1}')"
 [[ "$main_sha" == "$EXPECTED_SHA" ]] || {
-  echo "Requested SHA is no longer the current ${GITHUB_REPO} main" >&2
+  echo "Requested SHA is no longer the current origin/main" >&2
   exit 1
 }
 [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]] || {
@@ -60,7 +64,28 @@ main_sha="$(gh api "repos/${GITHUB_REPO}/commits/main" --jq .sha)"
 bash scripts/install_russian_trusted_ca.sh
 python3 scripts/recover_happyfox_channel_runtime.py "$PROJECT_DIR"
 
-python3 - "$RUNTIME_ENV" "$API_ORIGIN" "$APP_ORIGIN" "$MAX_APP_ORIGIN" "$DATABASE_NAME" "$TELEGRAM_RELAY_IP" <<'PY'
+# Start the isolated data plane, then back up the legacy PostgreSQL database
+# and ensure the dedicated HappyFox database/schema before the bot can start.
+docker compose -f compose.infra.yml up -d
+for i in $(seq 1 60); do
+  if docker exec foxgen-postgres-1 sh -lc 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1 \
+     && docker exec foxgen-redis-1 sh -lc 'REDISCLI_AUTH="$FOXGEN_REDIS_PASSWORD" redis-cli ping' 2>/dev/null | grep -qx PONG; then
+    break
+  fi
+  sleep 2
+  [[ "$i" -lt 60 ]] || { echo "HappyFox data plane did not become ready" >&2; exit 1; }
+done
+HAPPYFOX_DATABASE_NAME="$DATABASE_NAME" HAPPYFOX_PUBLIC_ORIGIN="$API_ORIGIN" \
+  python3 scripts/prepare_happyfox_production.py "$PROJECT_DIR"
+
+# Old media URLs are rewritten only after every referenced file is present on
+# the new host. Missing legacy media blocks production startup without damage.
+python3 scripts/validate_happyfox_legacy_media.py \
+  --database-name "$DATABASE_NAME" \
+  --new-origin "$API_ORIGIN" \
+  --rewrite-old-origin
+
+python3 - "$RUNTIME_ENV" "$API_ORIGIN" "$APP_ORIGIN" "$MAX_APP_ORIGIN" "$DATABASE_NAME" "$TELEGRAM_WEBHOOK_IP" <<'PY'
 from pathlib import Path
 import ipaddress
 import os
@@ -72,7 +97,7 @@ api = sys.argv[2].rstrip("/")
 app = sys.argv[3].rstrip("/")
 max_app = sys.argv[4].rstrip("/")
 database_name = sys.argv[5]
-telegram_relay_ip = sys.argv[6].strip()
+telegram_webhook_ip = sys.argv[6].strip()
 values: dict[str, str] = {}
 for raw in path.read_text(encoding="utf-8").splitlines():
     line = raw.strip()
@@ -90,13 +115,13 @@ values["MINI_APP_URL"] = f"{app}/mini-app/"
 values["YOOKASSA_RETURN_URL"] = f"{app}/mini-app/"
 values["PERSIST_PROVIDER_RESULTS"] = "1"
 values["TELEGRAM_WEBHOOK_URL"] = f"{api}/webhook"
-if not telegram_relay_ip:
-    raise SystemExit("HAPPYFOX_TELEGRAM_RELAY_IP must not be empty")
+if not telegram_webhook_ip:
+    raise SystemExit("HAPPYFOX_TELEGRAM_WEBHOOK_IP must not be empty")
 try:
-    ipaddress.ip_address(telegram_relay_ip)
+    ipaddress.ip_address(telegram_webhook_ip)
 except ValueError as exc:
-    raise SystemExit("HAPPYFOX_TELEGRAM_RELAY_IP must be a valid IP address") from exc
-values["TELEGRAM_WEBHOOK_IP_ADDRESS"] = telegram_relay_ip
+    raise SystemExit("HAPPYFOX_TELEGRAM_WEBHOOK_IP must be a valid IP address") from exc
+values["TELEGRAM_WEBHOOK_IP_ADDRESS"] = telegram_webhook_ip
 
 database_url = values.get("DATABASE_URL", "").strip()
 if database_url:
@@ -133,6 +158,26 @@ PY
 
 python3 scripts/validate_happyfox_env.py .env .env.happyfox.runtime .env.postgres
 
+# Fail before building/starting the application if initial TLS bootstrap has
+# not provisioned all four hostnames and the direct Telegram route.
+nginx_site="/etc/nginx/sites-available/happyfox.conf"
+certbot_options="/etc/letsencrypt/options-ssl-nginx.conf"
+cert="/etc/letsencrypt/live/happyfox/fullchain.pem"
+key="/etc/letsencrypt/live/happyfox/privkey.pem"
+for prerequisite in "$nginx_site" "$certbot_options" "$cert" "$key"; do
+  [[ -s "$prerequisite" ]] || {
+    echo "HappyFox TLS prerequisite is missing: $prerequisite" >&2
+    exit 1
+  }
+done
+nginx -t
+telegram_egress_status="$(curl -sS -o /dev/null -w '%{http_code}' \
+  --connect-timeout 5 --max-time 12 https://api.telegram.org/ || true)"
+[[ "$telegram_egress_status" =~ ^[23][0-9]{2}$ ]] || {
+  echo "Direct Telegram Bot API egress failed: HTTP $telegram_egress_status" >&2
+  exit 1
+}
+
 install -m 0755 scripts/happyfox_docker_prune.sh /usr/local/sbin/happyfox-docker-prune
 install -m 0644 deploy/systemd/happyfox-docker-prune.service /etc/systemd/system/happyfox-docker-prune.service
 install -m 0644 deploy/systemd/happyfox-docker-prune.timer /etc/systemd/system/happyfox-docker-prune.timer
@@ -144,16 +189,6 @@ for path in data static/uploads logs backups outputs; do
   chown -R 10001:10001 "$path"
 done
 
-docker compose -f compose.infra.yml up -d
-for i in $(seq 1 60); do
-  if docker exec foxgen-postgres-1 sh -lc 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1 \
-     && docker exec foxgen-redis-1 sh -lc 'REDISCLI_AUTH="$FOXGEN_REDIS_PASSWORD" redis-cli ping' 2>/dev/null | grep -qx PONG; then
-    break
-  fi
-  sleep 2
-  [[ "$i" -lt 60 ]] || { echo "HappyFox data plane did not become ready" >&2; exit 1; }
-done
-
 if docker inspect foxgen-happyfox-bot >/dev/null 2>&1; then
   current_state="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' foxgen-happyfox-bot 2>/dev/null || true)"
   if [[ "$current_state" == "healthy" ]]; then
@@ -163,12 +198,23 @@ fi
 
 docker build \
   --build-arg "NEXT_PUBLIC_MINIAPP_ORIGIN=$APP_ORIGIN" \
+  --build-arg "NEXT_PUBLIC_MINIAPP_API_ORIGIN=$API_ORIGIN" \
   --build-arg "VCS_REF=$EXPECTED_SHA" \
   --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   -t foxgen-happyfox-bot:local .
 
 image_revision="$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' foxgen-happyfox-bot:local)"
 [[ "$image_revision" == "$EXPECTED_SHA" ]]
+
+# Apply PostgreSQL migrations and init_db before the long-running bot starts.
+# This turns schema compatibility into a deploy gate instead of a startup race.
+docker run --rm \
+  --network foxgen_backend \
+  --env-file "$RUNTIME_ENV" \
+  -e PYTHONPATH=/app \
+  --entrypoint python \
+  foxgen-happyfox-bot:local \
+  /app/scripts/migrate_happyfox_schema.py
 
 COMPOSE_PROJECT_NAME=foxgen-happyfox HAPPYFOX_IMAGE=foxgen-happyfox-bot:local \
   docker compose -f compose.backend.yml up -d --no-build bot

@@ -1,0 +1,278 @@
+{
+  "source": "https://xn--e1aikcel5c5a.online/docs",
+  "catalog_source": "https://api.xn--e1aikcel5c5a.online/v1/models",
+  "retrieved_at": "2026-12-05",
+  "count": 54,
+  "models": {
+    "claude-fable-5": {
+      "label": "Claude Fable 5",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "claude-fable-5-1": {
+      "label": "Claude Fable 5.1",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "claude-fable-5-2": {
+      "label": "Claude Fable 5.2",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "claude-haiku-5-5": {
+      "label": "Claude Haiku 5.5",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "claude-opus-4-8": {
+      "label": "Claude Opus 4.8",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "claude-opus-5": {
+      "label": "Claude Opus 5",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "claude-opus-5-5": {
+      "label": "Claude Opus 5.5",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "claude-sonnet-5": {
+      "label": "Claude Sonnet 5",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "claude-sonnet-5-5": {
+      "label": "Claude Sonnet 5.5",
+      "kind": "text",
+      "endpoint": "/v1/messages"
+    },
+    "deepseek-v4-pro": {
+      "label": "DeepSeek V4 Pro",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "deepseek-v4.1-flash": {
+      "label": "DeepSeek V4.1 Flash",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "gemini-4-argon": {
+      "label": "Gemini 4 Argon",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "gemini-4-carbon": {
+      "label": "Gemini 4 Carbon",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "gemini-4-hydrogen": {
+      "label": "Gemini 4 Hydrogen",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "gemini-4-neon": {
+      "label": "Gemini 4 Neon",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "gemini-omni-1.2-flash": {
+      "label": "Gemini Omni 1.2 Flash",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    },
+    "glm-5.1": {
+      "label": "GLM-5.1",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "glm-5.2": {
+      "label": "GLM-5.2",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "glm-5.3": {
+      "label": "GLM-5.3",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "glm-5.3-flash": {
+      "label": "GLM-5.3 Flash",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "glm-5.3-flashx": {
+      "label": "GLM-5.3 FlashX",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "gpt-5.6-sol": {
+      "label": "GPT-5.6 Sol",
+      "kind": "text",
+      "endpoint": "/v1/responses"
+    },
+    "gpt-5.6-terra": {
+      "label": "GPT-5.6 Terra",
+      "kind": "text",
+      "endpoint": "/v1/responses"
+    },
+    "gpt-6-astra": {
+      "label": "GPT-6 Astra",
+      "kind": "text",
+      "endpoint": "/v1/responses"
+    },
+    "gpt-6.2-astra": {
+      "label": "GPT-6.2 Astra",
+      "kind": "text",
+      "endpoint": "/v1/responses"
+    },
+    "gpt-6.2-sol": {
+      "label": "GPT-6.2 Sol",
+      "kind": "text",
+      "endpoint": "/v1/responses"
+    },
+    "gpt-image-2": {
+      "label": "GPT Image 2",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "gpt-image-2.5-flare": {
+      "label": "GPT Image 2.5 Flare",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "gpt-image-2.5-sunburst": {
+      "label": "GPT Image 2.5 Sunburst",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "gpt-image-2.6-flare": {
+      "label": "GPT Image 2.6 Flare",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "gpt-image-2.6-sunburst": {
+      "label": "GPT Image 2.6 Sunburst",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "grok-4.5": {
+      "label": "Grok 4.5",
+      "kind": "text",
+      "endpoint": "/v1/responses"
+    },
+    "grok-4.7": {
+      "label": "Grok 4.7",
+      "kind": "text",
+      "endpoint": "/v1/responses"
+    },
+    "grok-imagine-video-1.5": {
+      "label": "Grok Imagine Video 1.5",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    },
+    "kimi-k2.6": {
+      "label": "Kimi K2.6",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "kimi-k2.7-code": {
+      "label": "Kimi K2.7 Code",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "kimi-k3": {
+      "label": "Kimi K3",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "kimi-k3.1-pro": {
+      "label": "Kimi K3.1 Pro",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "kimi-k3.1-pro-highspeed": {
+      "label": "Kimi K3.1 Pro Highspeed",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "kling-4.0": {
+      "label": "Kling 4.0",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    },
+    "minimax-h3": {
+      "label": "MiniMax H3",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    },
+    "nano-banana-2": {
+      "label": "Nano Banana 2",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "nano-banana-2-lite": {
+      "label": "Nano Banana 2 Lite",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "nano-banana-2.1": {
+      "label": "Nano Banana 2.1",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "nano-banana-pro": {
+      "label": "Nano Banana Pro",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "qwen3.8-max": {
+      "label": "Qwen3.8-Max",
+      "kind": "text",
+      "endpoint": "/v1/chat/completions"
+    },
+    "seedance-2.0": {
+      "label": "seedance-2.0",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    },
+    "seedance-2.5": {
+      "label": "Seedance 2.5",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    },
+    "seedance-2.5-flash": {
+      "label": "Seedance 2.5 Flash",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    },
+    "seedream-5.0-flash": {
+      "label": "Seedream 5.0 Flash",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "seedream-5.0-pro": {
+      "label": "Seedream 5.0 Pro",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "seedream-5.5": {
+      "label": "Seedream 5.5",
+      "kind": "image",
+      "endpoint": "/v1/images/generations"
+    },
+    "wan-3": {
+      "label": "Wan 3",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    },
+    "wan-3-prime": {
+      "label": "Wan 3 Prime",
+      "kind": "video",
+      "endpoint": "/v1/videos/generations"
+    }
+  }
+}

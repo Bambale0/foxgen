@@ -37,12 +37,12 @@ Distinguish expected auth rejection from timeout/5xx/network failure.
 Check both directions separately. A healthy `/health` route does not prove Telegram connectivity.
 
 1. `getWebhookInfo` must show `https://api.happy-fox.online/webhook`, zero pending updates and no recent delivery error.
-2. When `TELEGRAM_WEBHOOK_IP_ADDRESS` is configured, Telegram must report that same fixed ingress IP.
-3. The relay must present a valid certificate for `api.happy-fox.online` and proxy to the dedicated backend.
-4. Outbound Bot API calls from the dedicated host/container must succeed; check `happyfox-telegram-egress.service`.
+2. If `TELEGRAM_WEBHOOK_IP_ADDRESS` is configured, Telegram must report the neuron origin IP `94.26.90.168`.
+3. Verify the `api.happy-fox.online` certificate and Nginx on neuron; a forced-origin check is `curl --resolve api.happy-fox.online:443:94.26.90.168 https://api.happy-fox.online/health`.
+4. Verify outbound Bot API access directly from the runtime: `curl -I https://api.telegram.org/`. No relay service or SSH tunnel should be involved.
 5. Confirm the native system menu is `web_app` and points to `https://app.happy-fox.online/mini-app/`; quick commands must remain registered separately.
 
-If incoming webhook delivery works but responses time out, diagnose outbound Telegram connectivity. If Bot API calls work but `pending_update_count` grows, diagnose ingress/TLS/relay. Do not start a second bot worker on the relay host.
+If incoming webhook delivery works but responses time out, diagnose outbound connectivity from neuron. If `pending_update_count` grows, inspect DNS, certificate, Nginx and the local webhook backend. Do not start a second bot worker on another host.
 
 ## 5. Instagram webhook route is missing/404
 

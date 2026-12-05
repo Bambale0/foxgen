@@ -27,6 +27,7 @@ TELEGRAM_WEBHOOK_IP_ADDRESS=
 WEBHOOK_BIND_HOST=127.0.0.1
 WEBHOOK_PORT=1888
 MINI_APP_URL=https://app.happy-fox.online/mini-app/
+NEXT_PUBLIC_MINIAPP_API_ORIGIN=https://api.happy-fox.online
 STATIC_BASE_URL=https://api.happy-fox.online
 
 MAX_ENABLED=0
@@ -53,7 +54,7 @@ Use `.env.happyfox.example` as the actual template.
 
 `ADMIN_IDS` is a comma-separated allow-list for admin functionality.
 
-`TELEGRAM_WEBHOOK_URL` optionally overrides only the Telegram callback URL without changing provider/payment `WEBHOOK_HOST`. `TELEGRAM_WEBHOOK_IP_ADDRESS` maps to Telegram Bot API `setWebhook(ip_address=...)` and is used only when Telegram must enter through a fixed relay IP. Keep it empty in ordinary deployments.
+`TELEGRAM_WEBHOOK_URL` optionally overrides only the Telegram callback URL without changing provider/payment `WEBHOOK_HOST`. `TELEGRAM_WEBHOOK_IP_ADDRESS` maps to Telegram Bot API `setWebhook(ip_address=...)`; when pinning Telegram directly to the production origin, set it to the neuron IP `94.26.90.168`. It is the origin address, not a relay address.
 
 The native Telegram system menu is a `commands` launcher. The Mini App remains available from the bot's main keyboard, while the system button exposes action-oriented quick commands.
 

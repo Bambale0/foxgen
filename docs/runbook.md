@@ -91,18 +91,16 @@ redis
 
 ## Telegram incident triage
 
-1. Confirm production deploy SHA and `foxgen-happyfox-bot` health on the dedicated host.
+1. Confirm production deploy SHA and `foxgen-happyfox-bot` health on neuron (`94.26.90.168`).
 2. Call `getWebhookInfo`: expected URL is `https://api.happy-fox.online/webhook`, `pending_update_count=0`, `last_error_message` empty.
-3. Confirm `happyfox-telegram-egress.service` is active and `api.telegram.org:443` is reachable from the runtime.
-4. Confirm the relay TLS endpoint accepts `api.happy-fox.online` on the configured fixed Telegram ingress IP.
+3. Confirm direct outbound access to `api.telegram.org:443` from the runtime.
+4. Confirm the neuron TLS endpoint accepts `api.happy-fox.online` on the fixed origin IP using `curl --resolve api.happy-fox.online:443:94.26.90.168 https://api.happy-fox.online/health`.
 5. Confirm Telegram native menu type is `commands` and the quick-command list is registered.
 6. Distinguish expected Mini App auth failure without valid `initData` from backend outage.
 7. Check PostgreSQL/Redis and provider/payment-specific logs.
 8. Reproduce with a safe test user before changing production state.
 
-A blue WebApp button replacing Telegram's command menu is a regression: reset `setChatMenuButton` to `type=commands`; do not remove the inline Mini App button.
-
-Relay TLS is operational state: the apix relay maintains its own Let's Encrypt certificate for `api.happy-fox.online`. Verify renewal on the relay with a forced-IP HTTPS request to the configured ingress IP before reloading nginx; do not copy private keys between hosts.
+The production Telegram path is direct on neuron. There is no APiX relay certificate or SSH egress tunnel to maintain.
 
 ## Instagram status
 

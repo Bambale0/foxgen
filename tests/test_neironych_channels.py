@@ -147,3 +147,143 @@ async def test_gpt_image_quality_preserves_requested_ratio(monkeypatch):
     assert result is not None
     assert captured["request"].payload["size"] == "2048x1152"
     assert captured["request"].payload["quality"] == "auto"
+
+
+@pytest.mark.asyncio
+async def test_admin_can_route_existing_product_to_any_live_model_of_same_kind(monkeypatch):
+    from bot.services import neironych_routing as routing
+    from happyfox_neironych import ACTIVE_MODELS
+
+    config = {
+        "version": 2,
+        "media_enabled": True,
+        "text_enabled": False,
+        "text_model": "glm-5.3-flash",
+        "model_routes": {},
+    }
+    writes = []
+
+    async def get_setting(key, default=None):
+        return json.dumps(config)
+
+    async def set_setting(key, value, **kwargs):
+        config.update(json.loads(value))
+        writes.append((key, dict(config)))
+        return True
+
+    async def models():
+        return set(ACTIVE_MODELS)
+
+    monkeypatch.setattr("bot.database.get_bot_setting", get_setting)
+    monkeypatch.setattr("bot.database.set_bot_setting", set_setting)
+    monkeypatch.setattr(
+        routing,
+        "client",
+        SimpleNamespace(settings=SimpleNamespace(ready=True), list_models=models),
+    )
+    routing.invalidate_catalog()
+
+    await routing.configure("route", "banana_pro=gpt-image-2.6-flare", actor=77)
+    assert await routing.media_model("banana_pro") == "gpt-image-2.6-flare"
+    assert writes[0][1]["model_routes"]["banana_pro"] == "gpt-image-2.6-flare"
+
+
+@pytest.mark.asyncio
+async def test_admin_rejects_cross_family_model_routes(monkeypatch):
+    from bot.services import neironych_routing as routing
+    from happyfox_neironych import ContractError
+
+    async def get_setting(key, default=None):
+        return json.dumps({
+            "version": 2,
+            "media_enabled": False,
+            "text_enabled": False,
+            "text_model": "glm-5.3-flash",
+            "model_routes": {},
+        })
+
+    async def set_setting(*_args, **_kwargs):
+        pytest.fail("invalid route must not be persisted")
+
+    monkeypatch.setattr("bot.database.get_bot_setting", get_setting)
+    monkeypatch.setattr("bot.database.set_bot_setting", set_setting)
+
+    with pytest.raises(ContractError, match="type does not match"):
+        await routing.configure("route", "banana_pro=wan-3", actor=77)
+
+
+def test_every_live_media_model_has_a_canonical_admin_route():
+    from bot.services import neironych_routing as routing
+    from happyfox_neironych import IMAGE_MODELS, VIDEO_MODELS
+
+    assert set(IMAGE_MODELS).issubset(routing.MEDIA_ALIASES)
+    assert set(VIDEO_MODELS).issubset(routing.MEDIA_ALIASES)
+
+
+@pytest.mark.asyncio
+async def test_media_enable_fails_closed_if_any_catalogue_model_is_missing(monkeypatch):
+    from bot.services import neironych_routing as routing
+    from happyfox_neironych import IMAGE_MODELS, VIDEO_MODELS, ProviderError
+
+    async def get_setting(key, default=None):
+        return json.dumps({
+            "version": 2,
+            "media_enabled": False,
+            "text_enabled": False,
+            "text_model": "glm-5.3-flash",
+            "model_routes": {},
+        })
+
+    async def models():
+        return (set(IMAGE_MODELS) | set(VIDEO_MODELS)) - {"wan-3-prime"}
+
+    async def set_setting(*_args, **_kwargs):
+        pytest.fail("partial media catalogue must not enable the route")
+
+    monkeypatch.setattr("bot.database.get_bot_setting", get_setting)
+    monkeypatch.setattr("bot.database.set_bot_setting", set_setting)
+    monkeypatch.setattr(
+        routing,
+        "client",
+        SimpleNamespace(settings=SimpleNamespace(ready=True), list_models=models),
+    )
+    routing.invalidate_catalog()
+
+    with pytest.raises(ProviderError, match="required_models_not_available"):
+        await routing.configure("media", True, actor=77)
+
+
+@pytest.mark.asyncio
+async def test_all_existing_telegram_image_and_video_labels_follow_neironych_routes(monkeypatch):
+    from bot.keyboards import get_image_model_label, get_video_model_label
+    from bot.services import neironych_routing as routing
+    from happyfox_neironych import ACTIVE_MODELS
+
+    config = {
+        "version": 2,
+        "media_enabled": True,
+        "text_enabled": False,
+        "text_model": "glm-5.3-flash",
+        "model_routes": {
+            "banana_pro": "gpt-image-2.6-flare",
+            "seedance_2_5": "wan-3-prime",
+        },
+    }
+
+    async def get_setting(key, default=None):
+        return json.dumps(config)
+
+    async def models():
+        return set(ACTIVE_MODELS)
+
+    monkeypatch.setattr("bot.database.get_bot_setting", get_setting)
+    monkeypatch.setattr(
+        routing,
+        "client",
+        SimpleNamespace(settings=SimpleNamespace(ready=True), list_models=models),
+    )
+    routing.invalidate_catalog()
+    await routing.configuration()
+
+    assert get_image_model_label("banana_pro") == "GPT Image 2.6 Flare"
+    assert get_video_model_label("seedance_2_5") == "Wan 3 Prime"
