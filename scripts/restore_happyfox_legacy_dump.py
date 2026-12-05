@@ -265,7 +265,7 @@ def restore_legacy_dump(
 
     if _database_has_user_data(container, database):
         raise RuntimeError(
-            "target database contains data but has no matching restore marker; refusing overwrite"
+            "target database contains data but has no matching restore marker; refusing to overwrite"
         )
 
     _restore_archive(container, database, dump_path, actual)
