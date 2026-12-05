@@ -25,10 +25,10 @@ def test_verified_bundle_is_published_to_dedicated_max_webroot() -> None:
     assert '$MAX_APP_ORIGIN/mini-app/revision.txt' in deploy
 
 
-def test_production_workflow_keeps_max_origin_configurable() -> None:
+def test_production_workflow_pins_max_origin_for_neuron_cutover() -> None:
     workflow = (ROOT / ".github" / "workflows" / "deploy-production.yml").read_text()
 
-    assert "MAX_APP_ORIGIN: ${{ vars.HAPPYFOX_MAX_APP_ORIGIN || vars.HAPPYFOX_APP_ORIGIN }}" in workflow
+    assert "MAX_APP_ORIGIN: 'https://max.happy-fox.online'" in workflow
     assert 'HAPPYFOX_MAX_APP_ORIGIN="$max_app_origin"' in workflow
     assert '${MAX_APP_ORIGIN}/mini-app/' in workflow
     assert "curl -sS -D - -o /dev/null" in workflow

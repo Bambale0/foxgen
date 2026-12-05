@@ -35,6 +35,15 @@ describe('Mini App media UX contracts', () => {
     expect(source).toContain("url.hash = 't=0.001'")
   })
 
+  it('routes legacy upload URLs to the HappyFox API instead of Tanya infrastructure', () => {
+    const api = read('lib/api.ts')
+    const product = read('lib/product.ts')
+    expect(api).toContain('MINIAPP_API_ORIGIN')
+    expect(api).not.toContain('tanyapi.chillcreative.ru')
+    expect(api).not.toContain('cdn.chillcreative.ru')
+    expect(product).toContain("process.env.NEXT_PUBLIC_MINIAPP_API_ORIGIN || 'https://api.happy-fox.online'")
+  })
+
   it('does not rewrite trend reference URLs to the source product', () => {
     const source = read('lib/trend-api.ts')
     expect(source).toContain('reference_urls: referenceUrls')

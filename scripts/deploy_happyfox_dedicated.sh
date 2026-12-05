@@ -41,7 +41,7 @@ cd "$PROJECT_DIR"
 origin_url="$(git remote get-url origin)"
 main_sha="$(git ls-remote "$origin_url" refs/heads/main | awk '{print $1}')"
 [[ "$main_sha" == "$EXPECTED_SHA" ]] || {
-  echo "Requested SHA is no longer the current origin main" >&2
+  echo "Requested SHA is no longer the current origin/main" >&2
   exit 1
 }
 [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]] || {
@@ -155,6 +155,7 @@ fi
 
 docker build \
   --build-arg "NEXT_PUBLIC_MINIAPP_ORIGIN=$APP_ORIGIN" \
+  --build-arg "NEXT_PUBLIC_MINIAPP_API_ORIGIN=$API_ORIGIN" \
   --build-arg "VCS_REF=$EXPECTED_SHA" \
   --build-arg "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   -t foxgen-happyfox-bot:local .

@@ -43,10 +43,10 @@ jobs:
       DEPLOY_USER: 'root'
       DEPLOY_PORT: '22'
       DEPLOY_PATH: '/opt/happyfox/repo'
-      API_ORIGIN: ${{ vars.HAPPYFOX_API_ORIGIN }}
-      APP_ORIGIN: ${{ vars.HAPPYFOX_APP_ORIGIN }}
-      MAX_APP_ORIGIN: ${{ vars.HAPPYFOX_MAX_APP_ORIGIN || vars.HAPPYFOX_APP_ORIGIN }}
-      LANDING_ORIGIN: ${{ vars.HAPPYFOX_LANDING_ORIGIN }}
+      API_ORIGIN: 'https://api.happy-fox.online'
+      APP_ORIGIN: 'https://app.happy-fox.online'
+      MAX_APP_ORIGIN: 'https://max.happy-fox.online'
+      LANDING_ORIGIN: 'https://happy-fox.online'
       TELEGRAM_WEBHOOK_IP: '94.26.90.168'
       EXPECTED_HOST_FINGERPRINT: SHA256:PnE3gIjCGmuMMnVJGzPcUm4v5BHLSg4U5MLMBOkfHYc
       EXPECTED_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.commit_sha || github.sha }}

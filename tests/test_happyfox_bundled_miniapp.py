@@ -53,6 +53,11 @@ def test_production_image_bundles_happyfox_static_export() -> None:
     dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
     assert "FROM node:22-alpine AS miniapp-builder" in dockerfile
     assert "NEXT_PUBLIC_PRODUCT_ID=happyfox" in dockerfile
+    assert "ARG NEXT_PUBLIC_MINIAPP_API_ORIGIN=https://api.happy-fox.online" in dockerfile
+    api_source = Path("frontend/miniapp-v0/lib/api.ts").read_text(encoding="utf-8")
+    assert "MINIAPP_API_ORIGIN" in api_source
+    assert "tanyapi.chillcreative.ru" not in api_source
+    assert "cdn.chillcreative.ru" not in api_source
     assert "COPY --from=miniapp-builder" in dockerfile
     assert "/app/frontend/miniapp-v0/out" in dockerfile
     assert "revision.txt" in dockerfile

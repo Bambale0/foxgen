@@ -250,10 +250,10 @@ def test_production_deploy_pins_dedicated_server_topology() -> None:
     assert "94.26.90.168" in workflow
     assert "2.27.160.11" not in workflow
     assert "/opt/happyfox/repo" in workflow
-    assert "API_ORIGIN: ${{ vars.HAPPYFOX_API_ORIGIN }}" in workflow
-    assert "APP_ORIGIN: ${{ vars.HAPPYFOX_APP_ORIGIN }}" in workflow
-    assert "LANDING_ORIGIN: ${{ vars.HAPPYFOX_LANDING_ORIGIN }}" in workflow
-    assert "https://happy-fox.online" not in workflow
+    assert "API_ORIGIN: 'https://api.happy-fox.online'" in workflow
+    assert "APP_ORIGIN: 'https://app.happy-fox.online'" in workflow
+    assert "LANDING_ORIGIN: 'https://happy-fox.online'" in workflow
+    assert "MAX_APP_ORIGIN: 'https://max.happy-fox.online'" in workflow
     assert "Resolve HappyFox Mini App domain" not in workflow
     assert "DEPLOY_KNOWN_HOSTS" not in workflow
     assert "EXPECTED_HOST_FINGERPRINT" in workflow

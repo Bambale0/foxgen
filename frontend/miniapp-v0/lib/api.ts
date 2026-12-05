@@ -15,6 +15,7 @@ import type {
   TrendGenerationSettings,
   UploadedFile,
 } from './types'
+import { MINIAPP_API_ORIGIN } from './product'
 
 declare global {
   interface Window {
@@ -406,12 +407,7 @@ export function getApiBasePath(): string {
 }
 
 function getUploadApiUrl(): string {
-  const path = `${getApiBasePath()}/upload`
-  if (typeof window === 'undefined') return path
-  if (window.location.hostname.toLowerCase() === 'cdn.chillcreative.ru') {
-    return 'https://tanyapi.chillcreative.ru/mini-app/api/upload'
-  }
-  return path
+  return `${getApiBasePath()}/upload`
 }
 
 function isTemporaryMediaUrl(value: unknown): value is string {
@@ -429,8 +425,11 @@ function rewriteBackendUploadUrl(value: string): string {
   try {
     const url = new URL(value)
     const host = url.hostname.toLowerCase()
-    if (host === 'tanyapi.chillcreative.ru' && url.pathname.startsWith('/uploads/feed/thumbs/')) {
-      return `${window.location.origin}${url.pathname}${url.search}${url.hash}`
+    if (
+      host.endsWith('chillcreative.ru')
+      && url.pathname.startsWith('/uploads/')
+    ) {
+      return `${MINIAPP_API_ORIGIN}${url.pathname}${url.search}${url.hash}`
     }
   } catch {
     return value
@@ -443,8 +442,11 @@ function restoreProviderUploadUrl(value: string | null | undefined): string {
   try {
     const url = new URL(value)
     const host = url.hostname.toLowerCase()
-    if (host === 'cdn.chillcreative.ru' && url.pathname.startsWith('/uploads/')) {
-      return `https://tanyapi.chillcreative.ru${url.pathname}${url.search}${url.hash}`
+    if (
+      host.endsWith('chillcreative.ru')
+      && url.pathname.startsWith('/uploads/')
+    ) {
+      return `${MINIAPP_API_ORIGIN}${url.pathname}${url.search}${url.hash}`
     }
   } catch {
     return value

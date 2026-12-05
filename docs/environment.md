@@ -27,6 +27,7 @@ TELEGRAM_WEBHOOK_IP_ADDRESS=
 WEBHOOK_BIND_HOST=127.0.0.1
 WEBHOOK_PORT=1888
 MINI_APP_URL=https://app.happy-fox.online/mini-app/
+NEXT_PUBLIC_MINIAPP_API_ORIGIN=https://api.happy-fox.online
 STATIC_BASE_URL=https://api.happy-fox.online
 
 MAX_ENABLED=0

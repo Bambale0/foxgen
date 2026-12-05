@@ -22,6 +22,12 @@ export const MINIAPP_PUBLIC_ORIGIN = String(
   .trim()
   .replace(/\/+$/, '')
 
+export const MINIAPP_API_ORIGIN = String(
+  process.env.NEXT_PUBLIC_MINIAPP_API_ORIGIN || 'https://api.happy-fox.online',
+)
+  .trim()
+  .replace(/\/+$/, '')
+
 export const TELEGRAM_BOT_USERNAME = String(
   process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'AlePolbot',
 )
@@ -69,6 +75,7 @@ if (!/^[A-Za-z0-9_-]{1,64}$/.test(TELEGRAM_START_PARAM)) {
 for (const [name, value] of [
   ['NEXT_PUBLIC_PUBLIC_SITE_URL', PUBLIC_SITE_URL],
   ['NEXT_PUBLIC_MINIAPP_ORIGIN', MINIAPP_PUBLIC_ORIGIN],
+  ['NEXT_PUBLIC_MINIAPP_API_ORIGIN', MINIAPP_API_ORIGIN],
 ] as const) {
   try {
     const url = new URL(value)

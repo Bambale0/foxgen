@@ -8,10 +8,11 @@ This document describes the accepted production path. Historical NEUROMIX servic
 
 ```text
 Product:          happyfox
-Production host:  configured by HAPPYFOX_DEPLOY_HOST
-API/App/MAX:       configured by HAPPYFOX_API_ORIGIN / HAPPYFOX_APP_ORIGIN / HAPPYFOX_MAX_APP_ORIGIN
-Landing:           optional HAPPYFOX_LANDING_ORIGIN; omit it when the App origin is the public entrypoint
-Current origin:    https://alena.xn--e1aikcel5c5a.online (https://alena.нейроныч.online)
+Production host:  neuron (94.26.90.168)
+API:               https://api.happy-fox.online
+Telegram Mini App: https://app.happy-fox.online/mini-app/
+MAX Mini App:      https://max.happy-fox.online/mini-app/
+Landing:           https://happy-fox.online
 Compose project:   foxgen-happyfox
 Container:        foxgen-happyfox-bot
 Database:         happyfox_cutover
@@ -118,7 +119,7 @@ Post-deploy checks should include:
 container/service healthy
 $HAPPYFOX_API_ORIGIN/health succeeds
 Mini App static revision equals expected SHA
-dedicated landing checks run only when HAPPYFOX_LANDING_ORIGIN is configured
+public landing checks validate https://happy-fox.online
 PostgreSQL 17 reachable and pre/post backup verified
 Redis namespace isolated
 happyfox-docker-prune.timer enabled and waiting
@@ -147,13 +148,9 @@ CI already validates production Docker image/runtime imports before the deploy w
 
 ### Docker/containerd retention
 
-The dedicated HappyFox host runs `happyfox-docker-prune.timer` once per day. Its service removes only unused Docker artifacts older than five days (`120h`):
+Neuron runs `happyfox-docker-prune.timer` once per day. Its service removes only stopped Foxgen containers and unused Foxgen release images older than five days (`120h`). It does not prune other projects, images without the Foxgen source label, or the shared BuildKit cache.
 
-- stopped containers older than the retention window;
-- unused images older than the retention window;
-- build cache older than the retention window.
-
-The cleanup must never call `docker volume prune` and must never pass `--volumes`. PostgreSQL, Redis and MinIO named volumes are persistent production data.
+The cleanup must never call `docker volume prune`, `docker builder prune`, or pass `--volumes`. PostgreSQL and Redis named volumes are persistent production data; MinIO is optional and is started only with the explicit `minio` Compose profile.
 
 Canonical implementation:
 

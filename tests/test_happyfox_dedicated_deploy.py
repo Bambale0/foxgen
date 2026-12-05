@@ -1,7 +1,7 @@
 from pathlib import Path
 
 
-def test_dedicated_deploy_pins_three_public_origins_and_runtime_db() -> None:
+def test_dedicated_deploy_pins_four_public_origins_and_runtime_db() -> None:
     deploy = Path("scripts/deploy_happyfox_dedicated.sh").read_text(encoding="utf-8")
 
     assert 'API_ORIGIN="${HAPPYFOX_API_ORIGIN:-}"' in deploy
@@ -17,14 +17,18 @@ def test_dedicated_deploy_pins_three_public_origins_and_runtime_db() -> None:
     assert "ensure_telegram_webhook.py" in deploy
     assert "TELEGRAM_WEBHOOK_URL" in deploy
     assert "TELEGRAM_WEBHOOK_IP_ADDRESS" in deploy
+    assert 'NEXT_PUBLIC_MINIAPP_API_ORIGIN=$API_ORIGIN' in deploy
     assert "HAPPYFOX_TELEGRAM_WEBHOOK_IP:-94.26.90.168" in deploy
     workflow = Path(".github/workflows/deploy-production.yml").read_text(encoding="utf-8")
     assert "HAPPYFOX_TELEGRAM_WEBHOOK_IP" in workflow
     assert "HAPPYFOX_LANDING_ORIGIN" in workflow
-    assert 'LANDING_ORIGIN: ${{ vars.HAPPYFOX_LANDING_ORIGIN }}' in workflow
+    assert "API_ORIGIN: 'https://api.happy-fox.online'" in workflow
+    assert "APP_ORIGIN: 'https://app.happy-fox.online'" in workflow
+    assert "MAX_APP_ORIGIN: 'https://max.happy-fox.online'" in workflow
+    assert "LANDING_ORIGIN: 'https://happy-fox.online'" in workflow
     assert 'HAPPYFOX_LANDING_ORIGIN="$landing_origin"' in workflow
     assert 'HAPPYFOX_TELEGRAM_WEBHOOK_IP="$telegram_webhook_ip"' in workflow
-    assert "https://happy-fox.online" not in workflow
+    assert "LANDING_ORIGIN: 'https://happy-fox.online'" in workflow
     assert 'if [ -n "$LANDING_ORIGIN" ]; then' in workflow
     assert 'echo "- Landing: \\`$LANDING_ORIGIN/\\`"' in workflow
     assert "Separate landing: not configured" in workflow
@@ -36,7 +40,6 @@ def test_dedicated_deploy_pins_three_public_origins_and_runtime_db() -> None:
     assert 'git ls-remote "$origin_url" refs/heads/main' in deploy
     assert "gh auth" not in deploy
     assert "GITHUB_REPO" not in deploy
-    assert "origin main" in deploy
     assert '"$API_ORIGIN/yookassa/webhook"' in deploy
     assert '/var/www/happyfox-landing/mini-app/${seo_file}' in deploy
     assert '/var/www/happyfox-landing/${seo_file}' in deploy

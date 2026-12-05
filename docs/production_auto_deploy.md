@@ -10,8 +10,8 @@ PR -> main
   -> merge
   -> CI green on main merge SHA
   -> Deploy HappyFox production
-  -> pinned SSH to happyfox
-  -> server-side gh verifies current main SHA
+  -> pinned SSH to neuron (94.26.90.168)
+  -> public git ls-remote verifies current main SHA
   -> exact checkout + backup + build + health gates
 ```
 
@@ -39,9 +39,9 @@ The workflow verifies:
 
 CI also builds/verifies the production Docker image before deployment.
 
-## Production host GitHub CLI
+## Production host source synchronization
 
-Production source synchronization runs on `happyfox` through the GitHub CLI. Required checks:
+Production source synchronization runs on `happyfox` through the public HTTPS Git origin. Required checks:
 
 ```bash
 git remote get-url origin
@@ -49,7 +49,7 @@ git ls-remote origin refs/heads/main
 git rev-parse HEAD
 ```
 
-The checkout lives at:
+The production host does not need a GitHub CLI login or repository token. The checkout lives at:
 
 ```text
 /opt/happyfox/repo
@@ -63,7 +63,8 @@ Every deploy canonicalizes the public production topology and safety invariants 
 
 ```text
 landing:  https://happy-fox.online
-Mini App: https://app.happy-fox.online/mini-app/
+Telegram Mini App: https://app.happy-fox.online/mini-app/
+MAX Mini App: https://max.happy-fox.online/mini-app/
 API:      https://api.happy-fox.online
 DB:       happyfox_cutover
 PERSIST_PROVIDER_RESULTS=1
@@ -93,7 +94,7 @@ Required evidence chain:
 ```text
 PR head SHA == tested PR SHA
 merge/main SHA == tested main SHA
-server gh main SHA == deploy target SHA
+server origin/main SHA == deploy target SHA
 production checkout == deploy target SHA
 runtime/static revision == deploy target SHA
 ```

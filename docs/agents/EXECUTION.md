@@ -1,5 +1,7 @@
 # Active: Neironych migration across HappyFox Telegram, MAX and VK
 
+**Current HappyFox production topology (2026-12-05):** the cutover target is neuron (94.26.90.168). API, Telegram Mini App, MAX Mini App and landing domains are api.happy-fox.online, app.happy-fox.online, max.happy-fox.online and happy-fox.online. Telegram webhook ingress and outbound Bot API traffic are direct from neuron; APiX is not in this path. Historical host/domain/relay statements in the dated entries below describe prior deployments and are not current routing instructions.
+
 User scope: all currently available models from the Neironych partner guide in Telegram, MAX, VK, and applicable Mini App entry points. Do not touch KSU, newvk:8443, or other projects.
 
 ## Fresh audit, 2026-10-02
