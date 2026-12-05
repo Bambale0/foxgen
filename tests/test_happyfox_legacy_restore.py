@@ -172,3 +172,17 @@ def test_restore_does_not_record_marker_if_core_tables_are_missing(
 def test_database_name_must_be_a_simple_identifier(database: str) -> None:
     with pytest.raises(ValueError, match="simple SQL identifier"):
         restore._validate_identifier(database, "database name")
+
+
+@pytest.mark.parametrize("database", ("postgres", "template0", "template1", "foxgen"))
+def test_restore_target_must_be_happyfox_specific(
+    database: str, tmp_path: Path
+) -> None:
+    dump, checksums, _ = _dump_and_checksums(tmp_path)
+
+    with pytest.raises(ValueError, match="HappyFox-specific"):
+        restore.restore_legacy_dump(
+            database=database,
+            dump_path=dump,
+            checksums_path=checksums,
+        )
