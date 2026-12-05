@@ -23,7 +23,6 @@ REQUIRED = (
     "DATABASE_URL",
     "REDIS_URL",
     "REDIS_PREFIX",
-    "KIE_AI_API_KEY",
     "KIE_AI_WEBHOOK_SECRET",
     "INTERNAL_API_SECRET",
 )
@@ -99,6 +98,14 @@ def validate(values: dict[str, str]) -> list[str]:
     product_id = values.get("PRODUCT_ID", "happyfox").strip().lower()
     if product_id != "happyfox":
         errors.append(f"PRODUCT_ID must be happyfox, got {product_id!r}")
+
+    if values.get("NEURONYCH_ONLY") == "1":
+        if not _enabled(values, "NEURONYCH_API_ENABLED"):
+            errors.append("NEURONYCH_ONLY requires NEURONYCH_API_ENABLED")
+        if values.get("KIE_AI_API_KEY", "").strip():
+            errors.append("Remove KIE_AI_API_KEY in Neironych-only mode")
+    elif not values.get("KIE_AI_API_KEY", "").strip():
+        errors.append("KIE_AI_API_KEY is required")
 
     for key in REQUIRED:
         if not values.get(key, "").strip():
