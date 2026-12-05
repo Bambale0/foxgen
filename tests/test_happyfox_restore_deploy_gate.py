@@ -34,6 +34,14 @@ def test_deploy_runs_database_migrations_before_bot_start() -> None:
     assert build < migration < start
 
 
+def test_deploy_migration_runner_sets_pythonpath_for_script_entrypoint() -> None:
+    source = (ROOT / "scripts" / "deploy_happyfox_dedicated.sh").read_text(
+        encoding="utf-8"
+    )
+    migration_block = source.split("/app/scripts/migrate_happyfox_schema.py", 1)[0][-300:]
+    assert "-e PYTHONPATH=/app" in migration_block
+
+
 def test_prestart_migration_gate_runs_registry_before_init_db() -> None:
     source = (ROOT / "scripts" / "migrate_happyfox_schema.py").read_text(
         encoding="utf-8"
@@ -43,3 +51,10 @@ def test_prestart_migration_gate_runs_registry_before_init_db() -> None:
     initialization = source.index("await init_db()")
 
     assert migration < initialization
+
+
+def test_neironych_catalog_migration_is_registered_after_existing_schema_migrations() -> None:
+    from bot.schema_migrations import MIGRATIONS
+
+    assert MIGRATIONS[-1].version == 4
+    assert MIGRATIONS[-1].name == "Neironych Primary full catalogue routing v2"

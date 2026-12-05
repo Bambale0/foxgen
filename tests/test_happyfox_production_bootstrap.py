@@ -127,6 +127,33 @@ def test_bootstrap_recovers_channel_credentials_from_protected_server_env() -> N
     assert values["INSTAGRAM_IG_USER_ID"] == "17890000000000001"
 
 
+def test_bootstrap_preserves_neironych_provider_configuration_only_from_happyfox_runtime() -> None:
+    legacy = _legacy()
+    legacy["NEURONYCH_API_KEY"] = "legacy-neironych-key-must-not-be-imported"
+    existing = {
+        "NEURONYCH_API_ENABLED": "1",
+        "NEURONYCH_API_KEY": "happyfox-neironych-key",
+        "NEURONYCH_API_BASE_URL": "https://api.xn--e1aikcel5c5a.online",
+        "NEURONYCH_API_TIMEOUT": "120",
+        "NEURONYCH_API_POLL_INTERVAL": "15",
+        "NEURONYCH_MAX_IMAGE_BYTES": "33554432",
+    }
+
+    values = build_runtime_values(
+        legacy,
+        existing,
+        database_name="happyfox",
+        redis_db=6,
+    )
+
+    assert values["NEURONYCH_API_ENABLED"] == "1"
+    assert values["NEURONYCH_API_KEY"] == "happyfox-neironych-key"
+    assert values["NEURONYCH_API_BASE_URL"] == "https://api.xn--e1aikcel5c5a.online"
+    assert values["NEURONYCH_API_TIMEOUT"] == "120"
+    assert values["NEURONYCH_API_POLL_INTERVAL"] == "15"
+    assert values["NEURONYCH_MAX_IMAGE_BYTES"] == "33554432"
+
+
 def test_bootstrap_preserves_explicit_yookassa_configuration() -> None:
     legacy = _legacy()
     legacy.update(
@@ -149,6 +176,24 @@ def test_bootstrap_preserves_explicit_yookassa_configuration() -> None:
     assert values["YOOKASSA_WEBHOOK_PATH"] == "/yookassa/webhook"
     assert values["YOOKASSA_RETURN_URL"] == values["MINI_APP_URL"]
     assert validate(values) == []
+
+
+def test_enabled_neironych_requires_key_and_valid_https_origin() -> None:
+    values = build_runtime_values(
+        _legacy(),
+        {"NEURONYCH_API_ENABLED": "1"},
+        database_name="happyfox",
+        redis_db=6,
+    )
+    errors = validate(values)
+    assert (
+        "NEURONYCH_API_KEY or NEURONYCH_API_KEY_FILE is required when NEURONYCH_API_ENABLED=1"
+        in errors
+    )
+
+    values["NEURONYCH_API_KEY"] = "partner-secret"
+    values["NEURONYCH_API_BASE_URL"] = "http://api.example.test"
+    assert "NEURONYCH_API_BASE_URL must be an HTTPS origin without path or credentials" in validate(values)
 
 
 def test_database_url_normalizes_asyncpg_and_changes_database_only() -> None:

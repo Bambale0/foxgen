@@ -67,10 +67,13 @@ main CI success
 
 Never deploy an arbitrary branch head or dirty server checkout.
 
-## Neironych provider routing
+## Neironych Primary provider routing
 
 The partner adapter is fail-closed. Merely deploying the code or placing the secret
-does not move traffic.
+does not move traffic. The current live catalogue contains 54 model IDs: 33 text,
+12 image and 9 video. The dated live response and endpoint map are retained in
+docs/providers/neironych-models-20261205.json and
+docs/providers/neironych-model-endpoints-20261205.json.
 
 Protected runtime configuration:
 
@@ -79,9 +82,9 @@ NEURONYCH_API_ENABLED=1
 NEURONYCH_API_KEY_FILE=/run/secrets/neironych_api_key
 ~~~
 
-NEURONYCH_API_KEY is supported for environments that cannot mount a secret file.
-The compatibility spelling NEIRONYCH_* is accepted, but new configuration should
-use NEURONYCH_*.
+NEURONYCH_API_KEY is supported when a protected secret file cannot be mounted.
+New configuration should use the NEURONYCH_* spelling. The API key must never be
+stored in the DB-backed routing setting.
 
 Routine routing is DB-backed and audited through the Telegram admin command:
 
@@ -90,32 +93,62 @@ Routine routing is DB-backed and audited through the Telegram admin command:
 /neironych media on
 /neironych text on
 /neironych model glm-5.3-flash
-/neironych model gpt-5.6-luna
-/neironych model grok-4.5
+/neironych model gpt-6.2-sol
+/neironych route banana_pro nano-banana-pro
+/neironych route flux_pro gpt-image-2.6-flare
+/neironych route seedance_2_5 kling-4.0
+/neironych routes
 ~~~
 
-media on succeeds only when the protected key is loaded and live /v1/models
-contains every migrated HappyFox media contract. The same product keys, HappyFox
-retail prices, balance/history and channel ownership remain authoritative.
-Unsupported provider capabilities (for example Seedance 2.5 return-last-frame)
-stay on the existing provider rather than being approximated.
+/neironych model selects a text model. /neironych route assigns any live image
+model to an image product or any live video model to a video product; cross-family
+routes are rejected. The existing product UI, wallet charge/refund flow, retail
+prices, balances, history and channel ownership remain authoritative.
 
-Current native mapping:
+media on succeeds only when the protected key is loaded and the live /v1/models
+catalogue contains all 21 image/video models. text on requires all 33 text models.
+Every request also checks the live catalogue. If an enabled route's model is missing
+or the provider is unavailable, the request fails closed; it is not silently sent to
+KIE or another provider.
 
-~~~text
-banana_2          -> nano-banana-2
-banana_pro        -> nano-banana-pro
-flux_pro          -> gpt-image-2.5-sunburst
-grok_imagine_v15  -> grok-imagine-video-1.5
-seedance_2        -> seedance-2.0
-seedance_2_5      -> seedance-2.5
-AI Assistant      -> glm-5.3-flash | gpt-5.6-luna | grok-4.5
-~~~
+Model-specific parameters are not normalized across families: Claude uses Messages;
+GPT/Grok text uses Responses where documented; other text models use Chat
+Completions. GPT Image, Nano Banana and Seedream have separate size/quality/reference
+limits. Video contracts validate each model's duration, resolution, aspect ratio,
+reference limits, frame/edit modes and audio controls before submission.
+
+Schema migration v4 upgrades the previous DB-backed provider setting from version 1
+to version 2 and adds the per-product model-route map. It preserves current enable
+flags and actor metadata, normalizes a retired text model to the active default, and
+does not change user balances, transactions, generation records or retail prices.
+
+The live model catalogue does not authorize new customer-facing products or tariffs.
+New models can be selected by an admin route, but adding new paid menu items requires
+a separate tariff/UI review. gpt-5.6-luna is retained only for reconciliation of
+previously persisted operations and is not selectable for new requests.
 
 Unknown synchronous image/text submission outcomes are held for reconciliation and
 are never silently retried against another provider. Video retries reuse the exact
 persisted request body and idempotency key. Authenticated video content is downloaded
 from the configured API origin with redirects disabled before normal HappyFox delivery.
+GET /v1/balance is read-only and does not create a paid operation.
+
+Current runtime state (2026-12-05): the partner key is provisioned in
+/opt/happyfox/repo/.env.happyfox.runtime with mode 0600, NEURONYCH_API_ENABLED=1,
+and authenticated read-only GET /v1/balance returned HTTP 200. No paid generation
+was submitted. The production bot container is currently stopped and the
+happyfox_cutover database remains empty pending the exact-main deploy and verified
+legacy restore gates. Keep DB-backed text/media routes off until schema migration
+v4 has completed and the admin explicitly enables the required route family.
+
+The 2026-12-05 legacy media preflight against an isolated restored database found
+9 references to the retired media origin and 8 missing files (7 PNG, 1 MP4).
+The retained media archive is checksummed but incomplete; no old-origin URL rewrite
+or production startup is allowed until every referenced file is recovered. A local
+search on neuron found no additional Foxgen media archive or matching file copies.
+The production environment validator also currently requires BOT_TOKEN,
+KIE_AI_API_KEY, YOOKASSA_SHOP_ID and YOOKASSA_SECRET_KEY; the YooKassa secret
+provided in chat has not been installed because the host rejected the secure write path.
 
 ## Runtime validation
 

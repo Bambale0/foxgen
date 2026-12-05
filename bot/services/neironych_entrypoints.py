@@ -33,17 +33,24 @@ async def image(
     key = f'happyfox-image-{uuid.uuid4().hex}'
     options: dict[str, Any] = {'images': references, 'ratio': ratio}
     quality_lower = str(quality or "").lower()
-    if quality_lower in {'1k', '2k', '4k'}:
-        options['resolution'] = quality_lower
-    elif (
-        provider_model == 'gpt-image-2.5-sunburst'
-        and quality_lower in {'basic', 'auto', 'low', 'medium', 'high'}
-    ):
-        # GPT image quality and geometry are independent. Preserve the chosen
+    if provider_model == "nano-banana-2-lite":
+        options["resolution"] = "1k"
+    elif quality_lower in {"1k", "2k", "4k"}:
+        options["resolution"] = quality_lower
+    elif provider_model.startswith("gpt-image-") and quality_lower in {
+        "basic", "auto", "low", "medium", "high", "xhigh", "max"
+    }:
+        # GPT Image quality and geometry are independent. Preserve the chosen
         # aspect ratio; "basic" is the HappyFox label for provider auto quality.
-        options['quality'] = 'auto' if quality_lower == 'basic' else quality_lower
+        options["quality"] = "auto" if quality_lower == "basic" else quality_lower
+    elif provider_model in {"seedream-5.0-pro", "seedream-5.0-flash", "seedream-5.5"} and quality_lower in {
+        "basic", "low", "high"
+    }:
+        # Existing Seedream UI presets are mapped to the documented resolution
+        # tiers, not forwarded as an unsupported quality parameter.
+        options["resolution"] = "1k" if quality_lower in {"basic", "low"} else "2k"
     else:
-        raise ContractError('Choose a supported image resolution')
+        raise ContractError("Choose a supported image resolution")
     request = image_request(provider_model, prompt, key=key, **options)
     task_id = await jobs.enqueue_telegram(user, telegram_id, request, product=product, cost=cost,
         metadata=metadata, original_prompt=prompt, **lineage)
@@ -52,7 +59,7 @@ async def image(
 
 
 def video_options(
-    *, product: str, generation_type: str, duration: int, ratio: str, resolution: str,
+    *, product: str, generation_type: str, duration: int | None, ratio: str | None, resolution: str,
     images: list[str] | None = None, videos: list[str] | None = None,
     audios: list[str] | None = None, start: str | None = None, end: str | None = None,
     mode: str = 'auto', generate_audio: bool | None = None,
@@ -64,12 +71,21 @@ def video_options(
         if start not in images:
             images.insert(0, start)
         start = None
-    if product == 'seedance_2_5' and (start or mode == 'edit'):
-        ratio = 'adaptive'
+    if product == "seedance_2_5" and (start or mode in {"edit", "extend"}):
+        ratio = "adaptive" if mode == "edit" or start else ratio
+    if product == "seedance_2_5_flash" and mode == "edit":
+        duration, ratio = None, None
+    if product == "wan_3" and (mode == "edit" or start):
+        duration, ratio = (None, None) if mode == "edit" else (duration, None)
+    if product == "minimax_h3":
+        if start:
+            ratio = "adaptive"
+        if resolution == "720p":
+            resolution = "768p"
     result = {'duration': duration, 'ratio': ratio, 'resolution': resolution,
               'images': images, 'videos': videos, 'audios': audios,
               'start_image': start, 'end_image': end, 'mode': mode}
-    if product.startswith('seedance_') and generate_audio is None:
+    if product == "seedance_2_5" and generate_audio is None:
         generate_audio = True
     if generate_audio is not None:
         result['generate_audio'] = generate_audio
@@ -83,10 +99,12 @@ def seedance25_native_options(payload: dict[str, Any]) -> dict[str, Any] | None:
         or str(payload.get('output_format') or 'mp4').lower() != 'mp4'
         or bool(payload.get('web_search'))
         or bool(payload.get('nsfw_checker'))
-        or payload.get('generate_audio') is False
     ):
         return None
 
+    generate_audio = payload.get("generate_audio", True)
+    if type(generate_audio) is not bool:
+        return None
     scenario = str(payload.get('scenario') or 'text')
     ratio = str(payload.get('ratio') or '16:9')
     if scenario in {'text', 'multimodal'} and ratio == 'adaptive':
@@ -111,7 +129,7 @@ def seedance25_native_options(payload: dict[str, Any]) -> dict[str, Any] | None:
         start=payload.get('first_frame'),
         end=payload.get('last_frame'),
         mode='reference' if scenario == 'multimodal' else 'auto',
-        generate_audio=True,
+        generate_audio=generate_audio,
     )
 
 

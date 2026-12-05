@@ -185,6 +185,8 @@ class Client:
                     public: bool = False, expected: int = 200) -> tuple[dict[str, Any], str]:
         started = time.monotonic()
         headers = {} if public else self._headers()
+        if endpoint == "/v1/messages" and not public:
+            headers["anthropic-version"] = "2023-06-01"
         if req:
             headers.update({"Content-Type": "application/json", "Idempotency-Key": req.key})
         rid = ""
@@ -227,6 +229,20 @@ class Client:
             raise ProviderError("invalid_model_catalog")
         return {row["id"] for row in body["data"]}
 
+    async def balance(self) -> dict[str, Any]:
+        """Read the authenticated partner balance; this never creates a paid operation."""
+        body, _ = await self._json("GET", "/v1/balance")
+        for field_name in ("balance_rub", "credit_limit_rub", "available_balance_rub"):
+            value = body.get(field_name)
+            if not isinstance(value, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", value):
+                raise ProviderError("invalid_balance_response")
+        return {
+            "partner_id": body.get("partner_id"),
+            "balance_rub": body["balance_rub"],
+            "credit_limit_rub": body["credit_limit_rub"],
+            "available_balance_rub": body["available_balance_rub"],
+        }
+
     async def submit(self, req: PreparedRequest) -> Outcome:
         body, rid = await self._json("POST", req.endpoint, req=req, expected=202 if req.model.kind == "video" else 200)
         if req.model.kind == "video":
@@ -243,6 +259,14 @@ class Client:
                     for chunk in item.get("content", []) or []:
                         if isinstance(chunk, dict) and chunk.get("type") == "output_text" and isinstance(chunk.get("text"), str):
                             parts.append(chunk["text"])
+                if not parts and isinstance(body.get("output_text"), str):
+                    parts.append(body["output_text"])
+            elif req.endpoint == "/v1/messages":
+                if body.get("stop_reason") == "max_tokens":
+                    raise ProviderError("text_incomplete", uncertain=True, request_id=rid)
+                for chunk in body.get("content", []) or []:
+                    if isinstance(chunk, dict) and chunk.get("type") == "text" and isinstance(chunk.get("text"), str):
+                        parts.append(chunk["text"])
             else:
                 for choice in body.get("choices", []) or []:
                     if not isinstance(choice, dict):

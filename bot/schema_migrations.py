@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -111,6 +112,61 @@ async def _payment_notification_outbox(connection):
     await _execute_schema_ddl(connection, PROMO_DDL)
 
 
+async def _neironych_model_catalog_routing_v2(connection: db_backend.Connection) -> None:
+    """Upgrade the persisted provider selector without changing user pricing or jobs."""
+    await _execute_schema_ddl(
+        connection,
+        """
+        CREATE TABLE IF NOT EXISTS bot_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL,
+            updated_by_telegram_id BIGINT,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+    )
+    connection.row_factory = db_backend.Row
+    row = await (
+        await connection.execute(
+            "SELECT value FROM bot_settings WHERE key = ? LIMIT 1",
+            ("neironych_provider",),
+        )
+    ).fetchone()
+    if row is None:
+        return
+    raw = row["value"] if hasattr(row, "keys") else row[0]
+    try:
+        settings = json.loads(raw)
+    except (TypeError, ValueError):
+        raise RuntimeError("Cannot migrate invalid Neironych routing settings") from None
+    if not isinstance(settings, dict):
+        raise RuntimeError("Cannot migrate invalid Neironych routing settings")
+    version = settings.get("version", 1)
+    if version == 2:
+        return
+    if version != 1:
+        raise RuntimeError(f"Unknown Neironych routing settings version: {version!r}")
+    from happyfox_neironych import TEXT_MODELS
+
+    if settings.get("text_model") not in TEXT_MODELS:
+        settings["text_model"] = "glm-5.3-flash"
+    settings.setdefault("media_enabled", False)
+    settings.setdefault("text_enabled", False)
+    settings.setdefault("text_model", "glm-5.3-flash")
+    settings.setdefault("model_routes", {})
+    if not isinstance(settings["model_routes"], dict):
+        raise RuntimeError("Cannot migrate invalid Neironych model routes")
+    settings["version"] = 2
+    await connection.execute(
+        """
+        UPDATE bot_settings
+        SET value = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE key = ?
+        """,
+        (json.dumps(settings, ensure_ascii=False, sort_keys=True), "neironych_provider"),
+    )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(
         version=1,
@@ -123,6 +179,11 @@ MIGRATIONS: tuple[Migration, ...] = (
         apply=_prompt_feed_compatibility_columns,
     ),
     Migration(version=3, name="durable payment buyer notifications", apply=_payment_notification_outbox),
+    Migration(
+        version=4,
+        name="Neironych Primary full catalogue routing v2",
+        apply=_neironych_model_catalog_routing_v2,
+    ),
 )
 
 

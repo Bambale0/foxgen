@@ -211,6 +211,7 @@ image_revision="$(docker inspect -f '{{index .Config.Labels "org.opencontainers.
 docker run --rm \
   --network foxgen_backend \
   --env-file "$RUNTIME_ENV" \
+  -e PYTHONPATH=/app \
   --entrypoint python \
   foxgen-happyfox-bot:local \
   /app/scripts/migrate_happyfox_schema.py

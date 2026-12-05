@@ -148,6 +148,29 @@ def validate(values: dict[str, str]) -> list[str]:
             "PERSIST_PROVIDER_RESULTS must be enabled in production so generation history does not depend on provider URLs"
         )
 
+    if _enabled(values, "NEURONYCH_API_ENABLED"):
+        if not (
+            values.get("NEURONYCH_API_KEY", "").strip()
+            or values.get("NEURONYCH_API_KEY_FILE", "").strip()
+        ):
+            errors.append(
+                "NEURONYCH_API_KEY or NEURONYCH_API_KEY_FILE is required when NEURONYCH_API_ENABLED=1"
+            )
+        base_url = values.get(
+            "NEURONYCH_API_BASE_URL", "https://api.xn--e1aikcel5c5a.online"
+        ).strip()
+        parsed_provider_url = urlsplit(base_url)
+        if (
+            parsed_provider_url.scheme != "https"
+            or not parsed_provider_url.hostname
+            or parsed_provider_url.username
+            or parsed_provider_url.password
+            or parsed_provider_url.path
+            or parsed_provider_url.query
+            or parsed_provider_url.fragment
+        ):
+            errors.append("NEURONYCH_API_BASE_URL must be an HTTPS origin without path or credentials")
+
     admin_ids = values.get("ADMIN_IDS", "").strip()
     if admin_ids and not re.fullmatch(r"\d+(?:\s*,\s*\d+)*", admin_ids):
         errors.append("ADMIN_IDS must be a comma-separated list of Telegram numeric IDs")

@@ -14,6 +14,17 @@ DEFAULT_DATABASE_NAME = "happyfox"
 DEFAULT_POSTGRES_CONTAINER = "foxgen-postgres-1"
 DEFAULT_REDIS_CONTAINER = "foxgen-redis-1"
 _TRUE_VALUES = {"1", "true", "yes", "on"}
+_NEURONYCH_RUNTIME_KEYS = (
+    "NEURONYCH_API_ENABLED",
+    "NEURONYCH_API_KEY",
+    "NEURONYCH_API_KEY_FILE",
+    "NEURONYCH_API_BASE_URL",
+    "NEURONYCH_API_TIMEOUT",
+    "NEURONYCH_API_POLL_INTERVAL",
+    "NEURONYCH_MAX_JSON_BYTES",
+    "NEURONYCH_MAX_IMAGE_BYTES",
+    "NEURONYCH_MAX_VIDEO_BYTES",
+)
 _CHANNEL_RUNTIME_KEYS = (
     "SUPPORT_CONTACT",
     "INSTAGRAM_ENABLED",
@@ -362,6 +373,13 @@ def build_runtime_values(
 
     for key in _CHANNEL_RUNTIME_KEYS:
         value = protected_value(key)
+        if value:
+            values[key] = value
+
+    # Neironych is a separate partner integration. Preserve only the explicit
+    # HappyFox runtime values; never import a similarly named legacy credential.
+    for key in _NEURONYCH_RUNTIME_KEYS:
+        value = existing.get(key, "").strip()
         if value:
             values[key] = value
 

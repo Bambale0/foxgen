@@ -35,7 +35,7 @@ async def test_image_edit_sends_same_body_and_returns_actual_jpeg_format():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('model', ['glm-5.3-flash', 'gpt-5.6-luna', 'grok-4.5'])
+@pytest.mark.parametrize('model', ['glm-5.3-flash', 'gpt-6.2-sol', 'grok-4.5', 'claude-sonnet-5-5'])
 async def test_each_text_protocol_extracts_all_text_blocks(model):
     from happyfox_neironych import text_request
     req = text_request(model, 'Ready?', key='logical-text-123')
@@ -43,6 +43,9 @@ async def test_each_text_protocol_extracts_all_text_blocks(model):
         assert request.url.path == req.endpoint
         if req.endpoint.endswith('/chat/completions'):
             return httpx.Response(200, json={'choices': [{'message': {'content': 'Ready.'}, 'finish_reason': 'stop'}]})
+        if req.endpoint.endswith('/messages'):
+            assert request.headers['anthropic-version'] == '2023-06-01'
+            return httpx.Response(200, json={'content': [{'type': 'text', 'text': 'Ready.'}], 'stop_reason': 'end_turn', 'usage': {'input_tokens': 2, 'output_tokens': 1}})
         return httpx.Response(200, json={'status': 'completed', 'output': [{'type': 'reasoning'}, {'type': 'message', 'content': [{'type': 'output_text', 'text': 'Ready.'}]}]})
     assert (await configured(handler).submit(req)).text == 'Ready.'
 
@@ -100,7 +103,7 @@ async def test_unknown_sync_submission_is_not_retried_or_echoed():
 @pytest.mark.asyncio
 async def test_partial_or_malformed_text_is_not_success():
     from happyfox_neironych import ProviderError, text_request
-    req = text_request('gpt-5.6-luna', 'text', key='text-logical-123')
+    req = text_request('gpt-6.2-sol', 'text', key='text-logical-123')
     c = configured(lambda r: httpx.Response(200, json={'status': 'incomplete', 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': 'part'}]}]}))
     with pytest.raises(ProviderError, match='incomplete'):
         await c.submit(req)
@@ -122,6 +125,24 @@ async def test_status_identity_retry_after_and_redirect_are_checked(tmp_path):
     with pytest.raises(ProviderError):
         await configured(handler).download_video('my-job', tmp_path / 'result.mp4')
     assert len(seen) == 1
+
+
+def test_raw_partner_key_is_loaded_only_when_provider_is_enabled(monkeypatch):
+    from happyfox_neironych import Settings
+
+    for prefix in ("NEURONYCH_", "NEIRONYCH_"):
+        monkeypatch.delenv(prefix + "API_KEY", raising=False)
+        monkeypatch.delenv(prefix + "API_KEY_FILE", raising=False)
+        monkeypatch.delenv(prefix + "API_ENABLED", raising=False)
+
+    monkeypatch.setenv("NEURONYCH_API_KEY", "test-partner-key-not-for-logs")
+    assert not Settings.from_env().ready
+
+    monkeypatch.setenv("NEURONYCH_API_ENABLED", "1")
+    settings = Settings.from_env()
+    assert settings.ready
+    assert settings.api_key == "test-partner-key-not-for-logs"
+    assert "test-partner-key-not-for-logs" not in repr(settings)
 
 
 def test_secret_files_and_disabled_bootstrap(monkeypatch, tmp_path):
@@ -152,3 +173,35 @@ async def test_models_are_discovered_without_auth_and_malformed_images_are_rejec
     assert await c.list_models() == {'nano-banana-pro'}
     with pytest.raises(ProviderError):
         await c.submit(image_request('nano-banana-pro', 'photo', key='image-logical-123'))
+
+
+@pytest.mark.asyncio
+async def test_partner_balance_is_read_without_creating_a_paid_operation():
+    c = configured(lambda request: (
+        httpx.Response(200, json={
+            "partner_id": "partner-123",
+            "balance_rub": "100.25",
+            "credit_limit_rub": "50.00",
+            "available_balance_rub": "150.25",
+        })
+    ))
+    result = await c.balance()
+    assert result == {
+        "partner_id": "partner-123",
+        "balance_rub": "100.25",
+        "credit_limit_rub": "50.00",
+        "available_balance_rub": "150.25",
+    }
+
+
+@pytest.mark.asyncio
+async def test_invalid_partner_balance_response_is_rejected():
+    from happyfox_neironych import ProviderError
+    c = configured(lambda request: httpx.Response(200, json={
+        "partner_id": "partner-123",
+        "balance_rub": "not-a-number",
+        "credit_limit_rub": "50.00",
+        "available_balance_rub": "150.25",
+    }))
+    with pytest.raises(ProviderError, match="invalid_balance_response"):
+        await c.balance()

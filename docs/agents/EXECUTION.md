@@ -1,60 +1,49 @@
-# Active: Neironych migration across HappyFox Telegram, MAX and VK
+# Active: Neironych Primary full-catalogue migration — Foxgen on neuron only
 
-**Current HappyFox production topology (2026-12-05):** the cutover target is neuron (94.26.90.168). API, Telegram Mini App, MAX Mini App and landing domains are api.happy-fox.online, app.happy-fox.online, max.happy-fox.online and happy-fox.online. Telegram webhook ingress and outbound Bot API traffic are direct from neuron; APiX is not in this path. Historical host/domain/relay statements in the dated entries below describe prior deployments and are not current routing instructions.
+**Target:** Foxgen / HappyFox on neuron (94.26.90.168), repository Bambale0/foxgen.
 
-User scope: all currently available models from the Neironych partner guide in Telegram, MAX, VK, and applicable Mini App entry points. Do not touch KSU, newvk:8443, or other projects.
+**Hard scope boundary:** work only in the Foxgen repository and runtime on neuron. Do not connect to, inspect, edit, deploy, or otherwise touch apix or tanyapi. Do not touch KSU, VK/newvk, or any other project. The deleted legacy host is not a recovery target; all migration work is on neuron using the retained verified backup.
 
-## Fresh audit, 2026-10-02
+## Official catalogue and API contract
 
-- Foxgen baseline: 13b06e4bec505a867956306a110adc0efad2d125 (main), feature branch feat/neironych-all-channels-20261002.
-- VK baseline: 2abe490ea8c3022ce0b2f7d5eb19e691cd01b528 (master), same feature branch name in Bambale0/alenavk.
-- Public /v1/models has nine IDs: glm-5.3-flash, gpt-5.6-luna, grok-4.5, gpt-image-2.5-sunburst, nano-banana-2, nano-banana-pro, grok-imagine-video-1.5, seedance-2.0, seedance-2.5. Source hashes and model/pricing snapshots are recorded under docs/providers. Only live IDs with an implemented contract may be enabled; examples of disabled models are not availability evidence.
-- Existing Foxgen media products: banana_2, banana_pro, flux_pro, grok_imagine_v15, seedance_2, seedance_2_5. Existing VK equivalents use nano_banana_2, nano_banana_pro, gpt_image_2, grok_imagine_v15, seedance_2; VK lacks Seedance 2.5 and native text-model selection.
-- Reuse existing generation task tables, channel-owned identities/ledgers, task/refund/delivery machinery, and authenticated settings. Do not create a second money ledger or copy the Telegram balance into MAX/VK.
-- Canonical Foxgen has no Neironych adapter. An earlier uncommitted prototype outside the currently permitted work area is NOT a release; recreate the reviewed implementation in the permitted /root worktrees. Do not bypass file access policy to recover that prototype.
-- Production foxgen-happyfox-bot is healthy. No Neironych partner key was found in verified HappyFox runtime variables. Model discovery is public and is not an authenticated generation smoke.
-- VK service alenavk-vk-bot.service is active on the checked production host, /srv/alenavk, listener 1778. Its checkout is dirty (main.py, vk_bot_lp.py, runtime settings test, and an untracked env loader). Preserve that state. Exact-SHA deploy is blocked until runtime drift has an approved reconciliation path; do not reset or overwrite it.
-- No overlapping open PRs found in either repository.
-- Mutable retail prices are not partner procurement costs. Preserve existing tariffs. New products without an approved tariff must fail closed, not borrow a different model's price.
+- Documentation: https://api.xn--e1aikcel5c5a.online/models
+- API base: https://api.xn--e1aikcel5c5a.online
+- Live GET /v1/models snapshot retrieved 2026-12-05: 54 IDs — 33 text, 12 image, 9 video. Exact response is retained at docs/providers/neironych-models-20261205.json; endpoint-family mapping from the official documentation is retained at docs/providers/neironych-model-endpoints-20261205.json.
+- Text protocols are split by model: Responses, Chat Completions, and Anthropic Messages. Image models use Images Generations/Edits. Video models use asynchronous Videos Generations, status and authenticated content download.
+- gpt-5.6-luna is no longer in the live catalogue. It remains a legacy-only registry entry for deserializing/reconciling persisted requests and is not selectable for new paid operations.
+- Availability is always checked against the live public /v1/models catalogue before a route is used. Documentation examples alone are not proof of availability.
 
-## Design and test seams
+## Design and safety
 
-A channel-neutral happyfox_neironych Python package owns the nine exact model contracts, validated request builders, safe HTTP client, idempotent request lifecycle, and result validation. Foxgen imports the same package shipped in its source; VK pins its dependency to an exact reviewed source commit. Only the provider package is packaged, never bot state or database backups.
+- The channel-neutral happyfox_neironych package owns the full 54-model registry, validated model-specific request contracts, bounded HTTP client, idempotency, text response parsing for all three protocols, image generation/editing, video lifecycle, and read-only partner balance lookup.
+- Each video model has its own duration, resolution, ratio, reference-count and optional-field validation. Invalid combinations fail before a provider call.
+- Routing configuration is version 2 and remains DB-backed/audited. Schema migration v4 upgrades the previous provider settings without changing user balances, transactions, generation history or retail prices.
+- Admin controls: /neironych, /neironych media on|off, /neironych text on|off, /neironych model <text-model-id>, /neironych route <product> <model-id>, /neironych routes.
+- media on requires all 21 image/video model IDs to be present in the live catalogue; text on requires all 33 text IDs. A selected model that disappears fails closed; no silent KIE fallback is allowed for an enabled route. The provider API flag is enabled after key verification, but customer traffic routes remain DB-backed and off until migration and explicit admin enablement.
+- Existing product wallet prices and ownership remain authoritative. New provider IDs are routable by the admin control plane but do not become new customer-facing paid products until their retail tariffs and UI choices are explicitly reviewed.
+- Old product aliases are mapped only where the Neironych catalogue contains a matching model contract. No approximate substitution is made for absent products.
+- Missing provider key keeps the integration disabled. Model discovery is public and is not an authenticated generation smoke. Do not run paid generation tests without explicit authorization for provider charges.
+- Keep secrets out of the database, Git, logs and chat. Use the protected runtime secret mechanism.
 
-Adapters persist the exact provider payload and idempotency key before submission in existing durable task metadata. Recovery polls a saved video ID or repeats only the same video key/body. Uncertain synchronous image/text submissions are held for reconciliation, never retried with a new key or silently routed to KIE. Terminal rejection may use the existing once-only refund path. Result persistence precedes delivery; delivery errors do not create another generation.
+## Current release state — 2026-12-05
 
-Enablement, model selection and tariff overrides use the existing authenticated settings/control plane with actor metadata; secrets use protected environment or _FILE settings, never ordinary settings tables. Missing key keeps the migration disabled. Existing routes stay intact for models outside the nine-ID scope.
-
-Tests at public seams: provider builders/client with mock transport; durable submission/recovery and concurrency; channel generation/assistant entry points; protected admin writes; catalog/bootstrap/keyboard behavior; existing full channel regression and browser gates. No test claims live provider success without a real authenticated call.
+- PR #292 is the reviewed neuron cutover branch; the all-model migration is being added to that same release branch so the schema and runtime deploy gates stay atomic.
+- The legacy PostgreSQL dump and media archive remain in /var/backups/foxgen-happyfox/legacy-migration-20261205; both checksums verify. An isolated restore of the dump has 9 legacy media references, but the archive contains only 1 matching file: 8 are missing (7 PNG, 1 MP4). A local scan found no alternate Foxgen archive or matching copies on neuron. Do not rewrite these URLs or restore production until all 8 files are recovered.
+- Existing recovery checks passed on isolated test databases. Missing legacy media continues to block production startup rather than rewriting broken URLs.
+- The Neironych partner key is provisioned in /opt/happyfox/repo/.env.happyfox.runtime (0600); NEURONYCH_API_ENABLED=1. Read-only authenticated GET /v1/balance returned HTTP 200. No paid generation was submitted. The production bot container is stopped and happyfox_cutover remains empty pending the approved restore/deploy gates. The YooKassa secret has not been installed; the host rejected the secure write path. Environment validation also reports missing BOT_TOKEN, KIE_AI_API_KEY and YOOKASSA_SHOP_ID.
+- Targeted Neironych/provider and migration regressions currently pass locally. Full exact-head CI, changed-file Ruff, compile and review gates are still required after pushing the updated branch.
+- On an isolated restored preflight database, migrations v3 and v4 applied successfully and a second run returned already-current. Production happyfox_cutover remains empty; no production migration or customer-facing route activation has occurred. The current production environment validator still fails on missing BOT_TOKEN, KIE_AI_API_KEY, YOOKASSA_SHOP_ID and YOOKASSA_SECRET_KEY.
 
 ## Acceptance and release gates
 
-1. Nine current models have correct executable contracts and available user/admin selection.
-2. Telegram/MAX/VK integration preserves charge/refund, references, history and final delivery; Mini App shares the same routes.
-3. Invalid combinations fail before a paid provider call; unknown outcomes never trigger duplicate charges/submissions.
-4. Images are decoded with real MIME/extension; protected video is downloaded with same-origin auth, no redirects, bounded streaming, then stored locally.
-5. Unit, adapter, workflow, DB, authorization, channel, full CI and two-axis review gates pass before merge. Canonical deployment only after key/tariff/runtime-drift preflight.
-6. Post-deploy exact revision, health, channels and correlated generation telemetry are verified before calling migration complete.
+1. Registry equals the live 54-model snapshot and each model maps to its documented endpoint family.
+2. Text, image, edit and video request builders validate each documented family-specific contract; unsupported capabilities fail before submission.
+3. All 54 model IDs are discoverable; text and media routes remain disabled until a protected partner key is installed and an operator enables them.
+4. Version-4 DB migration upgrades the v1 provider setting to v2 idempotently and preserves existing flags/actor metadata; no user ledger or tariff changes.
+5. Exact-head full CI, dependency audit, Ruff, compile, channel/browser tests and independent review all pass before merge.
+6. Before production restore/deploy, verify backup checksums, media availability, secrets, TLS, schema migration and exact revision. Do not bypass mandatory gates.
+7. After deploy, verify exact SHA, health, public model catalogue, authenticated balance, routing configuration and non-paid connectivity. Paid generation smoke requires separate cost approval.
 
-## Verification applicability
-
-Unit/contract, task DB integration, retries/idempotency, authorization, TG/MAX/VK, Mini App, observability, configuration and documentation: required. Schema migrations: avoid new tables; use existing metadata/settings. Instagram: retain existing routes unless the shared provider change necessarily applies; do not assume it is unaffected without tests. Paid/live smoke: blocked pending a HappyFox-scoped key. Deployment: blocked by key provisioning and VK runtime drift; no manual production edits.
-
-Guidance read/applied: Bambale0/skills to-spec, TDD, code-review; Bambale0/claw api-integrator and release-hardening; wondelai/skills pragmatic-programmer; anthropics/skills webapp-testing and API error/key handling guidance. No external skill repository is copied into either product.
-
-## Progress
-
-- Fresh audit and acceptance criteria recorded before production code.
-- Provider contract package implemented for all nine live model IDs with bounded HTTP, exact persisted idempotency, protected video download and local artifact verification.
-- HappyFox routing is DB-backed/audited and fail-closed; deploy remains disabled until an operator enables media/text.
-- Telegram + Mini App image/video entry points use the existing HappyFox task/wallet rows; MAX uses the existing durable MAX job row and the same provider lifecycle.
-- Shared AI Assistant can route Telegram/MAX/Mini App text requests to any of the three live text models; audio remains on the existing provider because the partner guide does not advertise audio input for these text contracts.
-- Seedance 2.5 public/admin flows route only capabilities represented exactly by the partner contract. return-last-frame, non-MP4 output, web-search, NSFW checker, audio-off, or other incompatible combinations retain the existing provider.
-- Production secret is now provisioned and syntactically validated on the HappyFox host; provider routing is still disabled until reviewed code deploys.
-- Verification so far: 63 dedicated Neironych tests green; relevant focused/parity regression suite 127 passed in exact CI normalizer order; full backend suite 467 passed / 27 skipped after the same normalizers; changed-delta Ruff clean; compileall clean; provider wheel built and contains only happyfox_neironych + dist-info. No paid provider generation was used for pre-release smoke.
-- Two-axis pre-merge review found a material MAX finance issue: an uncertain synchronous provider outcome was being refunded even though the paid request could have succeeded. Fixed: MAX marks the job held, does not refund and does not resubmit; a delivery failure after a persisted result now retries delivery without refund/regeneration. Regression coverage added.
-- Verification after review fix: 64 dedicated Neironych tests green and changed-delta Ruff/diff checks clean.
-- Next: push the review-fix head, rerun exact-head CI and complete Standards/Spec review; merge/deploy only after all gates are green, then enable audited routing and verify production telemetry before VK promotion.
 
 ---
 
