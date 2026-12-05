@@ -239,6 +239,10 @@ def restore_legacy_dump(
 ) -> bool:
     """Restore once and return True; return False when the same dump is present."""
     _validate_identifier(database, "database name")
+    if database in {"postgres", "template0", "template1"} or not (
+        database == "happyfox" or database.startswith("happyfox_")
+    ):
+        raise ValueError("target database name must be HappyFox-specific")
     if not dump_path.is_file() or dump_path.stat().st_size == 0:
         raise FileNotFoundError(f"legacy dump is missing or empty: {dump_path}")
 
