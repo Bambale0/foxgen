@@ -10,8 +10,7 @@ APP_ORIGIN="${HAPPYFOX_APP_ORIGIN:-}"
 MAX_APP_ORIGIN="${HAPPYFOX_MAX_APP_ORIGIN:-$APP_ORIGIN}"
 LANDING_ORIGIN="${HAPPYFOX_LANDING_ORIGIN:-}"
 DATABASE_NAME="${HAPPYFOX_DATABASE_NAME:-happyfox_cutover}"
-TELEGRAM_RELAY_IP="${HAPPYFOX_TELEGRAM_RELAY_IP:-2.27.160.11}"
-GITHUB_REPO="${HAPPYFOX_GITHUB_REPO:-Bambale0/foxgen}"
+TELEGRAM_WEBHOOK_IP="${HAPPYFOX_TELEGRAM_WEBHOOK_IP:-94.26.90.168}"
 RUNTIME_ENV="$PROJECT_DIR/.env.happyfox.runtime"
 
 [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || {
@@ -39,15 +38,8 @@ cd "$PROJECT_DIR"
   echo "HappyFox production env files are missing" >&2
   exit 1
 }
-command -v gh >/dev/null 2>&1 || {
-  echo "GitHub CLI (gh) is required on the HappyFox production host" >&2
-  exit 1
-}
-gh auth status -h github.com >/dev/null 2>&1 || {
-  echo "GitHub CLI is not authenticated on the HappyFox production host" >&2
-  exit 1
-}
-main_sha="$(gh api "repos/${GITHUB_REPO}/commits/main" --jq .sha)"
+origin_url="$(git remote get-url origin)"
+main_sha="$(git ls-remote "$origin_url" refs/heads/main | awk '{print $1}')"
 [[ "$main_sha" == "$EXPECTED_SHA" ]] || {
   echo "Requested SHA is no longer the current ${GITHUB_REPO} main" >&2
   exit 1
@@ -60,7 +52,7 @@ main_sha="$(gh api "repos/${GITHUB_REPO}/commits/main" --jq .sha)"
 bash scripts/install_russian_trusted_ca.sh
 python3 scripts/recover_happyfox_channel_runtime.py "$PROJECT_DIR"
 
-python3 - "$RUNTIME_ENV" "$API_ORIGIN" "$APP_ORIGIN" "$MAX_APP_ORIGIN" "$DATABASE_NAME" "$TELEGRAM_RELAY_IP" <<'PY'
+python3 - "$RUNTIME_ENV" "$API_ORIGIN" "$APP_ORIGIN" "$MAX_APP_ORIGIN" "$DATABASE_NAME" "$TELEGRAM_WEBHOOK_IP" <<'PY'
 from pathlib import Path
 import ipaddress
 import os
@@ -72,7 +64,7 @@ api = sys.argv[2].rstrip("/")
 app = sys.argv[3].rstrip("/")
 max_app = sys.argv[4].rstrip("/")
 database_name = sys.argv[5]
-telegram_relay_ip = sys.argv[6].strip()
+telegram_webhook_ip = sys.argv[6].strip()
 values: dict[str, str] = {}
 for raw in path.read_text(encoding="utf-8").splitlines():
     line = raw.strip()
@@ -90,13 +82,13 @@ values["MINI_APP_URL"] = f"{app}/mini-app/"
 values["YOOKASSA_RETURN_URL"] = f"{app}/mini-app/"
 values["PERSIST_PROVIDER_RESULTS"] = "1"
 values["TELEGRAM_WEBHOOK_URL"] = f"{api}/webhook"
-if not telegram_relay_ip:
-    raise SystemExit("HAPPYFOX_TELEGRAM_RELAY_IP must not be empty")
+if not telegram_webhook_ip:
+    raise SystemExit("HAPPYFOX_TELEGRAM_WEBHOOK_IP must not be empty")
 try:
-    ipaddress.ip_address(telegram_relay_ip)
+    ipaddress.ip_address(telegram_webhook_ip)
 except ValueError as exc:
-    raise SystemExit("HAPPYFOX_TELEGRAM_RELAY_IP must be a valid IP address") from exc
-values["TELEGRAM_WEBHOOK_IP_ADDRESS"] = telegram_relay_ip
+    raise SystemExit("HAPPYFOX_TELEGRAM_WEBHOOK_IP must be a valid IP address") from exc
+values["TELEGRAM_WEBHOOK_IP_ADDRESS"] = telegram_webhook_ip
 
 database_url = values.get("DATABASE_URL", "").strip()
 if database_url:

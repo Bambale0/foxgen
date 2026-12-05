@@ -38,17 +38,17 @@ jobs:
       name: production
 
     env:
-      DEPLOY_HOST: ${{ vars.HAPPYFOX_DEPLOY_HOST || '5.35.124.201' }}
+      DEPLOY_HOST: '94.26.90.168'
       DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
-      DEPLOY_USER: ${{ vars.HAPPYFOX_DEPLOY_USER || 'root' }}
-      DEPLOY_PORT: ${{ vars.HAPPYFOX_DEPLOY_PORT || '22' }}
-      DEPLOY_PATH: ${{ vars.HAPPYFOX_DEPLOY_PATH || '/opt/happyfox/repo' }}
+      DEPLOY_USER: 'root'
+      DEPLOY_PORT: '22'
+      DEPLOY_PATH: '/opt/happyfox/repo'
       API_ORIGIN: ${{ vars.HAPPYFOX_API_ORIGIN }}
       APP_ORIGIN: ${{ vars.HAPPYFOX_APP_ORIGIN }}
       MAX_APP_ORIGIN: ${{ vars.HAPPYFOX_MAX_APP_ORIGIN || vars.HAPPYFOX_APP_ORIGIN }}
       LANDING_ORIGIN: ${{ vars.HAPPYFOX_LANDING_ORIGIN }}
-      TELEGRAM_WEBHOOK_IP: ${{ vars.HAPPYFOX_TELEGRAM_WEBHOOK_IP || '2.27.160.11' }}
-      EXPECTED_HOST_FINGERPRINT: SHA256:5Ux1ce1iJuEkgOV5tDIqyZl0Fki6qYwC7PTWHekLX1c
+      TELEGRAM_WEBHOOK_IP: '94.26.90.168'
+      EXPECTED_HOST_FINGERPRINT: SHA256:PnE3gIjCGmuMMnVJGzPcUm4v5BHLSg4U5MLMBOkfHYc
       EXPECTED_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.commit_sha || github.sha }}
 
     steps:
@@ -110,7 +110,7 @@ jobs:
           printf '%s\n' "$scan" > "$HOME/.ssh/known_hosts"
           chmod 0600 "$HOME/.ssh/known_hosts"
 
-      - name: Sync exact main on HappyFox host with gh
+      - name: Sync exact main on HappyFox host
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -133,11 +133,9 @@ jobs:
           test -f .env
           test -f .env.happyfox.runtime
           test -f .env.happyfox.channels
-          command -v gh >/dev/null
-          gh auth status -h github.com >/dev/null
-          main_sha="$(gh api repos/Bambale0/foxgen/commits/main --jq .sha)"
+          origin_url="$(git remote get-url origin)"
+          main_sha="$(git ls-remote "$origin_url" refs/heads/main | awk '{print $1}')"
           [ "$main_sha" = "$expected_sha" ]
-          gh auth setup-git
           git fetch --prune origin main
           [ "$(git rev-parse origin/main)" = "$expected_sha" ]
           git switch main
@@ -186,7 +184,7 @@ jobs:
             HAPPYFOX_APP_ORIGIN="$app_origin" \
             HAPPYFOX_MAX_APP_ORIGIN="$max_app_origin" \
             HAPPYFOX_LANDING_ORIGIN="$landing_origin" \
-            HAPPYFOX_TELEGRAM_RELAY_IP="$telegram_webhook_ip" \
+            HAPPYFOX_TELEGRAM_WEBHOOK_IP="$telegram_webhook_ip" \
             HAPPYFOX_DATABASE_NAME=happyfox_cutover \
             bash scripts/deploy_happyfox_dedicated.sh "$expected_sha"
           REMOTE
