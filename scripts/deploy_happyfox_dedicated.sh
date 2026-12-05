@@ -199,6 +199,15 @@ docker build \
 image_revision="$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' foxgen-happyfox-bot:local)"
 [[ "$image_revision" == "$EXPECTED_SHA" ]]
 
+# Apply PostgreSQL migrations and init_db before the long-running bot starts.
+# This turns schema compatibility into a deploy gate instead of a startup race.
+docker run --rm \
+  --network foxgen_backend \
+  --env-file "$RUNTIME_ENV" \
+  --entrypoint python \
+  foxgen-happyfox-bot:local \
+  /app/scripts/migrate_happyfox_schema.py
+
 COMPOSE_PROJECT_NAME=foxgen-happyfox HAPPYFOX_IMAGE=foxgen-happyfox-bot:local \
   docker compose -f compose.backend.yml up -d --no-build bot
 
