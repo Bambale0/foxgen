@@ -706,16 +706,16 @@ def get_saved_reference_picker_keyboard(reference_id: int, current_index: int, t
     return builder.as_markup()
 
 
-# Animated custom emoji from the HappyFoxModelGems_by_AlePolbot set.
+# Animated custom emoji from the HappyFoxNeonShapes_by_AlePolbot set.
 _PHOTO_MODEL_ICONS = {
-    "nano-banana-2-lite": "5233253419216579155",
-    "banana_pro": "5233253419216579155",
-    "banana_2": "5233253419216579155",
-    "seedream_5_pro": "5233612195014685023",
-    "seedream_edit": "5233612195014685023",
-    "grok_imagine_i2i": "5233425643110182909",
-    "wan_27": "5233228723154628238",
-    "flux_pro": "5233420965890797437",
+    "nano-banana-2-lite": "5233574927583453732",
+    "banana_pro": "5233574927583453732",
+    "banana_2": "5233574927583453732",
+    "seedream_5_pro": "5233475584989898054",
+    "seedream_edit": "5233475584989898054",
+    "grok_imagine_i2i": "5233545837769958723",
+    "wan_27": "5233221812552247586",
+    "flux_pro": "5233199491607212130",
 }
 
 
