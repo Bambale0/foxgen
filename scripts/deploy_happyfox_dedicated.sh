@@ -41,7 +41,7 @@ cd "$PROJECT_DIR"
 origin_url="$(git remote get-url origin)"
 main_sha="$(git ls-remote "$origin_url" refs/heads/main | awk '{print $1}')"
 [[ "$main_sha" == "$EXPECTED_SHA" ]] || {
-  echo "Requested SHA is no longer the current ${GITHUB_REPO} main" >&2
+  echo "Requested SHA is no longer the current origin main" >&2
   exit 1
 }
 [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]] || {

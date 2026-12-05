@@ -17,24 +17,26 @@ def test_dedicated_deploy_pins_three_public_origins_and_runtime_db() -> None:
     assert "ensure_telegram_webhook.py" in deploy
     assert "TELEGRAM_WEBHOOK_URL" in deploy
     assert "TELEGRAM_WEBHOOK_IP_ADDRESS" in deploy
-    assert "HAPPYFOX_TELEGRAM_RELAY_IP:-2.27.160.11" in deploy
+    assert "HAPPYFOX_TELEGRAM_WEBHOOK_IP:-94.26.90.168" in deploy
     workflow = Path(".github/workflows/deploy-production.yml").read_text(encoding="utf-8")
     assert "HAPPYFOX_TELEGRAM_WEBHOOK_IP" in workflow
     assert "HAPPYFOX_LANDING_ORIGIN" in workflow
     assert 'LANDING_ORIGIN: ${{ vars.HAPPYFOX_LANDING_ORIGIN }}' in workflow
     assert 'HAPPYFOX_LANDING_ORIGIN="$landing_origin"' in workflow
-    assert 'HAPPYFOX_TELEGRAM_RELAY_IP="$telegram_webhook_ip"' in workflow
+    assert 'HAPPYFOX_TELEGRAM_WEBHOOK_IP="$telegram_webhook_ip"' in workflow
     assert "https://happy-fox.online" not in workflow
     assert 'if [ -n "$LANDING_ORIGIN" ]; then' in workflow
     assert 'echo "- Landing: \\`$LANDING_ORIGIN/\\`"' in workflow
     assert "Separate landing: not configured" in workflow
     assert 'values["TELEGRAM_WEBHOOK_URL"] = f"{api}/webhook"' in deploy
     assert 'telegram_webhook_url = values.get("TELEGRAM_WEBHOOK_URL", "").strip()' not in deploy
-    assert 'values["TELEGRAM_WEBHOOK_IP_ADDRESS"] = telegram_relay_ip' in deploy
+    assert 'values["TELEGRAM_WEBHOOK_IP_ADDRESS"] = telegram_webhook_ip' in deploy
     assert 'values["PERSIST_PROVIDER_RESULTS"] = "1"' in deploy
-    assert "HAPPYFOX_GITHUB_REPO:-Bambale0/foxgen" in deploy
-    assert 'gh api "repos/${GITHUB_REPO}/commits/main" --jq .sha' in deploy
-    assert "gh auth status -h github.com" in deploy
+    assert 'origin_url="$(git remote get-url origin)"' in deploy
+    assert 'git ls-remote "$origin_url" refs/heads/main' in deploy
+    assert "gh auth" not in deploy
+    assert "GITHUB_REPO" not in deploy
+    assert "origin/main" in deploy
     assert '"$API_ORIGIN/yookassa/webhook"' in deploy
     assert '/var/www/happyfox-landing/mini-app/${seo_file}' in deploy
     assert '/var/www/happyfox-landing/${seo_file}' in deploy
@@ -59,17 +61,19 @@ def test_happyfox_runtime_uses_configurable_public_dns() -> None:
 
 
 
-def test_production_workflow_targets_dedicated_host_with_server_side_gh() -> None:
+def test_production_workflow_targets_neuron_without_server_side_gh() -> None:
     workflow = Path(".github/workflows/deploy-production.yml").read_text(encoding="utf-8")
 
-    assert "5.35.124.201" in workflow
+    assert "94.26.90.168" in workflow
     assert "/opt/happyfox/repo" in workflow
-    assert "SHA256:5Ux1ce1iJuEkgOV5tDIqyZl0Fki6qYwC7PTWHekLX1c" in workflow
-    assert "Sync exact main on HappyFox host with gh" in workflow
-    assert "gh auth status -h github.com" in workflow
-    assert "gh auth setup-git" in workflow
-    assert "gh api repos/Bambale0/foxgen/commits/main --jq .sha" in workflow
+    assert "SHA256:PnE3gIjCGmuMMnVJGzPcUm4v5BHLSg4U5MLMBOkfHYc" in workflow
+    assert "Sync exact main on HappyFox host" in workflow
+    assert "gh auth" not in workflow
+    assert "git ls-remote" in workflow
+    sync_step = workflow.split("Sync exact main on HappyFox host", 1)[1].split("Deploy exact HappyFox commit to dedicated host", 1)[0]
+    assert "gh api" not in sync_step
     assert "deploy_happyfox_dedicated.sh" in workflow
+    assert "2.27.160.11" not in workflow
     assert "HAPPYFOX_DATABASE_NAME=happyfox_cutover" in workflow
     assert "DEPLOY_KNOWN_HOSTS" not in workflow
     assert "ssh-keyscan" in workflow
@@ -123,3 +127,9 @@ def test_max_connectivity_smoke_uses_authenticated_client_and_system_tls() -> No
     assert "max_api_ok=1" in script
     assert "ssl=False" not in script
     assert "CERT_NONE" not in script
+
+
+def test_minio_is_optional_in_happyfox_infrastructure() -> None:
+    compose = Path("compose.infra.yml").read_text(encoding="utf-8")
+
+    assert "  minio:\n    profiles:\n      - minio" in compose

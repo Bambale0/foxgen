@@ -243,15 +243,17 @@ def test_happyfox_deploy_stops_only_legacy_app_tier_and_has_public_rollback() ->
     assert "CUTOVER_RESTART_ON_FAILURE" in generic
 
 
-def test_production_workflow_syncs_with_server_gh_before_deploy() -> None:
+def test_production_workflow_syncs_with_public_git_before_deploy() -> None:
     workflow = Path(".github/workflows/deploy-production.yml").read_text(encoding="utf-8")
 
-    sync_index = workflow.index("Sync exact main on HappyFox host with gh")
+    sync_index = workflow.index("Sync exact main on HappyFox host")
     deploy_index = workflow.index("Deploy exact HappyFox commit to dedicated host")
     assert sync_index < deploy_index
     assert "/opt/happyfox/repo" in workflow
-    assert "gh auth setup-git" in workflow
-    assert "gh api repos/Bambale0/foxgen/commits/main --jq .sha" in workflow
+    assert "git ls-remote" in workflow
+    assert "gh auth" not in workflow
+    sync_step = workflow.split("Sync exact main on HappyFox host", 1)[1].split("Deploy exact HappyFox commit to dedicated host", 1)[0]
+    assert "gh api" not in sync_step
     assert "deploy_happyfox_dedicated.sh" in workflow
     assert "HAPPYFOX_DATABASE_NAME=happyfox_cutover" in workflow
     assert "HAPPYFOX_RUNTIME_ENV" not in workflow

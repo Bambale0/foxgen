@@ -247,7 +247,8 @@ def test_production_deploy_runs_automatically_after_green_main_ci() -> None:
 def test_production_deploy_pins_dedicated_server_topology() -> None:
     workflow = Path(".github/workflows/deploy-production.yml").read_text(encoding="utf-8")
 
-    assert "5.35.124.201" in workflow
+    assert "94.26.90.168" in workflow
+    assert "2.27.160.11" not in workflow
     assert "/opt/happyfox/repo" in workflow
     assert "API_ORIGIN: ${{ vars.HAPPYFOX_API_ORIGIN }}" in workflow
     assert "APP_ORIGIN: ${{ vars.HAPPYFOX_APP_ORIGIN }}" in workflow
