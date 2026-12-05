@@ -61,7 +61,7 @@ MAX webhook:        https://api.happy-fox.online/max/webhook
 
 Telegram and MAX serve the **same verified frontend revision**. A synchronous bridge loader runs before the application bootstrap and selects exactly one native bridge from launch parameters (`tgWebApp*` vs `WebApp*`); `max.happy-fox.online` also forces the MAX bridge after dedicated-origin activation. This works on the current shared origin and on the future split origins without duplicating the frontend artifact.
 
-The dedicated `happyfox` host owns the application/data plane. `apix` is a Telegram transport relay only and is not a MAX or HappyFox application host.
+Neuron (`94.26.90.168`) owns the HappyFox application/data plane and direct Telegram transport. No relay host is part of the production topology.
 
 Before `max.happy-fox.online` DNS/TLS is activated, production deploys are backward-compatible and may keep `HAPPYFOX_MAX_APP_ORIGIN=https://app.happy-fox.online`. Once the dedicated hostname is live, production must set:
 

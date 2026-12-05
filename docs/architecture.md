@@ -263,17 +263,18 @@ Production backend is bound through Docker to loopback and nginx is the trusted 
 
 Nginx overwrites `X-Real-IP` with `$remote_addr`. Application rate limiting therefore trusts `X-Real-IP` before `X-Forwarded-For`; client-provided XFF must not create a new limiter bucket.
 
-### Telegram network relay
+### Direct Telegram network path
 
-The dedicated `happyfox` host is authoritative for the application and data plane. Its provider network currently cannot exchange Telegram Bot API traffic reliably. Telegram is therefore isolated behind a transport relay without moving application state back to the legacy host:
+The dedicated HappyFox host is `neuron` (`94.26.90.168`). It owns the application, PostgreSQL/Redis data plane, HTTPS webhook ingress and outbound Telegram Bot API traffic.
 
-- public webhook URL remains `https://api.happy-fox.online/webhook`;
-- Telegram `setWebhook(ip_address=...)` pins ingress to the `apix` relay IP;
-- the relay terminates valid `api.happy-fox.online` TLS and proxies to the dedicated API origin;
-- outbound requests to `api.telegram.org:443` use `happyfox-telegram-egress.service` over SSH to `apix`;
-- all other API/payment/provider traffic remains direct on the dedicated host.
+- public webhook URL: `https://api.happy-fox.online/webhook`;
+- Telegram `setWebhook(ip_address=...)` pins ingress directly to `94.26.90.168`;
+- Nginx on neuron terminates the `api.happy-fox.online` certificate and proxies to the local HappyFox backend;
+- outbound requests to `api.telegram.org:443` use direct HTTPS from neuron;
+- no APiX relay, second bot worker or SSH transport tunnel is used.
 
-The relay is transport-only: it must not run a second HappyFox bot worker or own PostgreSQL/Redis state.
+The Telegram bot worker and its PostgreSQL/Redis state remain on neuron. Do not configure APiX as an ingress or egress dependency.
+
 
 ## 16. Deployment and dependency architecture
 

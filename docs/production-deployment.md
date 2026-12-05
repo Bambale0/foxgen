@@ -130,18 +130,16 @@ MAX native quick commands are /start, /feed, /prompts, /help, /ref, /earn
 YooKassa/provider webhook routes are live
 ```
 
-### Telegram relay contract
+### Direct Telegram webhook
 
-The application/data plane stays on the dedicated `happyfox` host. Because its network path to Telegram is currently unreliable, Telegram uses a transport-only `apix` relay:
+The HappyFox application, data plane, Telegram webhook ingress and outbound Bot API calls run directly on `neuron` (`94.26.90.168`). No APiX relay or SSH tunnel is part of the production path.
 
 ```dotenv
 TELEGRAM_WEBHOOK_URL=$HAPPYFOX_API_ORIGIN/webhook
-TELEGRAM_WEBHOOK_IP_ADDRESS=<relay IPv4>
+TELEGRAM_WEBHOOK_IP_ADDRESS=94.26.90.168
 ```
 
-`setWebhook` must use `drop_pending_updates=False`. The relay presents a valid certificate for the configured API origin, forwards the request to the dedicated API origin and does not run a second bot worker. Outbound Bot API traffic is carried by `happyfox-telegram-egress.service`.
-
-Telegram uses the configured canonical `$HAPPYFOX_API_ORIGIN/webhook`; `TELEGRAM_WEBHOOK_IP_ADDRESS` only pins ingress to the relay IPv4. Certificate renewal is handled on the relay host and must be followed by `nginx -t`/reload verification.
+`setWebhook` must use `drop_pending_updates=False`. The API hostname `api.happy-fox.online` resolves to the neuron origin and its Let's Encrypt certificate is maintained on neuron by the local Certbot renewal timer. Nginx terminates TLS and proxies to the HappyFox backend on `127.0.0.1:1888`. Verify outbound `api.telegram.org:443` connectivity from neuron before reconciling the webhook.
 
 After each deploy, the system menu must be reconciled to the native quick-command launcher (`MenuButtonCommands`). The registered quick commands are `/photo`, `/video`, `/music`, `/motion`, `/feed`, `/trends`, `/balance`, `/start`; creator commands must interrupt stale FSM/assistant state and route directly to their product flow.
 
