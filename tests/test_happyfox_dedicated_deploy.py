@@ -11,6 +11,16 @@ def test_dedicated_deploy_pins_four_public_origins_and_runtime_db() -> None:
     assert "happy-fox.online" not in deploy
     assert "HAPPYFOX_DATABASE_NAME:-happyfox_cutover" in deploy
     assert "recover_happyfox_channel_runtime.py" in deploy
+    assert "scripts/prepare_happyfox_production.py" in deploy
+    assert 'HAPPYFOX_PUBLIC_ORIGIN="$API_ORIGIN"' in deploy
+    infra_index = deploy.index("docker compose -f compose.infra.yml up -d")
+    prepare_index = deploy.index("scripts/prepare_happyfox_production.py")
+    validate_index = deploy.index("scripts/validate_happyfox_env.py")
+    backend_index = deploy.index("docker compose -f compose.backend.yml up -d --no-build bot")
+    assert infra_index < prepare_index < validate_index < backend_index
+    assert "/etc/letsencrypt/live/happyfox/fullchain.pem" in deploy
+    assert "https://api.telegram.org/" in deploy
+    assert deploy.index("fullchain.pem") < backend_index
     assert "install_russian_trusted_ca.sh" in deploy
     assert "check_max_connectivity" in deploy
     assert "chown -R 10001:10001" in deploy
@@ -74,6 +84,7 @@ def test_production_workflow_targets_neuron_without_server_side_gh() -> None:
     assert "SHA256:PnE3gIjCGmuMMnVJGzPcUm4v5BHLSg4U5MLMBOkfHYc" in workflow
     assert "Sync exact main on HappyFox host" in workflow
     assert "gh auth" not in workflow
+    assert "public git ls-remote + exact main SHA verification" in workflow
     assert "git ls-remote" in workflow
     sync_step = workflow.split("Sync exact main on HappyFox host", 1)[1].split("Deploy exact HappyFox commit to dedicated host", 1)[0]
     assert "gh api" not in sync_step

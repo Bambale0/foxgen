@@ -32,7 +32,13 @@ Before deploy:
 - public domain/TLS are valid;
 - provider/payment credentials selected for runtime are complete;
 - no NEUROMIX/Tanya domains or shared data plane are configured;
-- deployment SSH uses pinned host keys.
+- deployment SSH uses pinned host keys;
+- .env.happyfox.runtime contains a valid Telegram bot token, KIE.ai API key, and the selected payment-provider credentials;
+- the initial Let’s Encrypt certificate and HappyFox Nginx vhost exist for all four public hostnames.
+
+Before the first application deploy, provision TLS on neuron with the host bootstrap helper at /root/finish_happyfox_tls.sh. Set CERTBOT_EMAIL to an operator-controlled renewal address; the helper verifies the HTTP-01 challenge path, issues one certificate covering API/App/MAX/landing, installs a renewal reload hook, and checks that App/MAX static revisions match. The deployment script refuses to start the bot unless the certificate, Nginx site and direct Telegram Bot API egress are ready.
+
+Each deploy starts the isolated PostgreSQL/Redis data plane, runs scripts/prepare_happyfox_production.py to take a pre-cutover PostgreSQL dump and ensure the happyfox_cutover database/schema, canonicalizes the runtime origins, then validates the protected environment before building or starting the application.
 
 ## Deployment workflow
 

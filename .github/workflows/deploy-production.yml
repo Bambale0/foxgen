@@ -235,7 +235,7 @@ jobs:
             echo "- Commit: \`${EXPECTED_SHA}\`"
             echo "- Host: \`${DEPLOY_HOST}\`"
             echo "- Checkout: \`${DEPLOY_PATH}\`"
-            echo '- Source sync: server-side `gh` + exact main SHA verification'
+            echo '- Source sync: public git ls-remote + exact main SHA verification'
             echo '- Secrets/runtime overlay: server-authoritative; Actions does not overwrite it'
             echo "- API/webhooks: \`$API_ORIGIN\`"
             echo "- Telegram Mini App: \`$APP_ORIGIN/mini-app/\`"

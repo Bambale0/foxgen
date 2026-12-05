@@ -41,7 +41,7 @@ CI also builds/verifies the production Docker image before deployment.
 
 ## Production host source synchronization
 
-Production source synchronization runs on `happyfox` through the public HTTPS Git origin. Required checks:
+Production source synchronization runs on `neuron` (`94.26.90.168`) through the public HTTPS Git origin. Required checks:
 
 ```bash
 git remote get-url origin

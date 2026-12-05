@@ -64,6 +64,20 @@ main_sha="$(git ls-remote "$origin_url" refs/heads/main | awk '{print $1}')"
 bash scripts/install_russian_trusted_ca.sh
 python3 scripts/recover_happyfox_channel_runtime.py "$PROJECT_DIR"
 
+# Start the isolated data plane, then back up the legacy PostgreSQL database
+# and ensure the dedicated HappyFox database/schema before the bot can start.
+docker compose -f compose.infra.yml up -d
+for i in $(seq 1 60); do
+  if docker exec foxgen-postgres-1 sh -lc 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1 \
+     && docker exec foxgen-redis-1 sh -lc 'REDISCLI_AUTH="$FOXGEN_REDIS_PASSWORD" redis-cli ping' 2>/dev/null | grep -qx PONG; then
+    break
+  fi
+  sleep 2
+  [[ "$i" -lt 60 ]] || { echo "HappyFox data plane did not become ready" >&2; exit 1; }
+done
+HAPPYFOX_DATABASE_NAME="$DATABASE_NAME" HAPPYFOX_PUBLIC_ORIGIN="$API_ORIGIN" \
+  python3 scripts/prepare_happyfox_production.py "$PROJECT_DIR"
+
 python3 - "$RUNTIME_ENV" "$API_ORIGIN" "$APP_ORIGIN" "$MAX_APP_ORIGIN" "$DATABASE_NAME" "$TELEGRAM_WEBHOOK_IP" <<'PY'
 from pathlib import Path
 import ipaddress
@@ -137,6 +151,26 @@ PY
 
 python3 scripts/validate_happyfox_env.py .env .env.happyfox.runtime .env.postgres
 
+# Fail before building/starting the application if initial TLS bootstrap has
+# not provisioned all four hostnames and the direct Telegram route.
+nginx_site="/etc/nginx/sites-available/happyfox.conf"
+certbot_options="/etc/letsencrypt/options-ssl-nginx.conf"
+cert="/etc/letsencrypt/live/happyfox/fullchain.pem"
+key="/etc/letsencrypt/live/happyfox/privkey.pem"
+for prerequisite in "$nginx_site" "$certbot_options" "$cert" "$key"; do
+  [[ -s "$prerequisite" ]] || {
+    echo "HappyFox TLS prerequisite is missing: $prerequisite" >&2
+    exit 1
+  }
+done
+nginx -t
+telegram_egress_status="$(curl -sS -o /dev/null -w '%{http_code}' \
+  --connect-timeout 5 --max-time 12 https://api.telegram.org/ || true)"
+[[ "$telegram_egress_status" =~ ^[23][0-9]{2}$ ]] || {
+  echo "Direct Telegram Bot API egress failed: HTTP $telegram_egress_status" >&2
+  exit 1
+}
+
 install -m 0755 scripts/happyfox_docker_prune.sh /usr/local/sbin/happyfox-docker-prune
 install -m 0644 deploy/systemd/happyfox-docker-prune.service /etc/systemd/system/happyfox-docker-prune.service
 install -m 0644 deploy/systemd/happyfox-docker-prune.timer /etc/systemd/system/happyfox-docker-prune.timer
@@ -146,16 +180,6 @@ systemctl enable --now happyfox-docker-prune.timer
 for path in data static/uploads logs backups outputs; do
   install -d -m 0755 "$path"
   chown -R 10001:10001 "$path"
-done
-
-docker compose -f compose.infra.yml up -d
-for i in $(seq 1 60); do
-  if docker exec foxgen-postgres-1 sh -lc 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1 \
-     && docker exec foxgen-redis-1 sh -lc 'REDISCLI_AUTH="$FOXGEN_REDIS_PASSWORD" redis-cli ping' 2>/dev/null | grep -qx PONG; then
-    break
-  fi
-  sleep 2
-  [[ "$i" -lt 60 ]] || { echo "HappyFox data plane did not become ready" >&2; exit 1; }
 done
 
 if docker inspect foxgen-happyfox-bot >/dev/null 2>&1; then
