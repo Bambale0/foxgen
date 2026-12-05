@@ -36,7 +36,7 @@ def test_dedicated_deploy_pins_three_public_origins_and_runtime_db() -> None:
     assert 'git ls-remote "$origin_url" refs/heads/main' in deploy
     assert "gh auth" not in deploy
     assert "GITHUB_REPO" not in deploy
-    assert "origin/main" in deploy
+    assert "origin main" in deploy
     assert '"$API_ORIGIN/yookassa/webhook"' in deploy
     assert '/var/www/happyfox-landing/mini-app/${seo_file}' in deploy
     assert '/var/www/happyfox-landing/${seo_file}' in deploy
