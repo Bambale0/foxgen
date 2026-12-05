@@ -78,6 +78,13 @@ done
 HAPPYFOX_DATABASE_NAME="$DATABASE_NAME" HAPPYFOX_PUBLIC_ORIGIN="$API_ORIGIN" \
   python3 scripts/prepare_happyfox_production.py "$PROJECT_DIR"
 
+# Old media URLs are rewritten only after every referenced file is present on
+# the new host. Missing legacy media blocks production startup without damage.
+python3 scripts/validate_happyfox_legacy_media.py \
+  --database-name "$DATABASE_NAME" \
+  --new-origin "$API_ORIGIN" \
+  --rewrite-old-origin
+
 python3 - "$RUNTIME_ENV" "$API_ORIGIN" "$APP_ORIGIN" "$MAX_APP_ORIGIN" "$DATABASE_NAME" "$TELEGRAM_WEBHOOK_IP" <<'PY'
 from pathlib import Path
 import ipaddress
