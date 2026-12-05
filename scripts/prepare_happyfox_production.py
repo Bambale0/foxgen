@@ -454,7 +454,6 @@ def main() -> int:
     existing = pin_public_origin(parse_env(runtime_path), public_origin)
 
     backup_legacy_database(project_dir, postgres_container)
-    ensure_happyfox_database(project_dir, postgres_container, database_name)
 
     if existing.get("REDIS_URL", "").strip():
         redis_path = urlsplit(existing["REDIS_URL"]).path.lstrip("/")
@@ -474,6 +473,23 @@ def main() -> int:
         database_name=database_name,
         redis_db=redis_db,
     )
+
+    restore_result = _run(
+        [
+            sys.executable,
+            str(project_dir / "scripts" / "restore_happyfox_legacy_dump.py"),
+            "--database-name",
+            database_name,
+            "--postgres-container",
+            postgres_container,
+        ]
+    )
+    if restore_result.stdout.strip():
+        print(restore_result.stdout.strip())
+
+    # Apply the current release schema only after the verified legacy data is
+    # restored. The schema file is idempotent and adds any new release tables.
+    ensure_happyfox_database(project_dir, postgres_container, database_name)
     write_runtime_env(runtime_path, values)
     if public_origin:
         print(f"happyfox_public_origin={values['WEBHOOK_HOST']}")
