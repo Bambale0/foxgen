@@ -38,6 +38,8 @@ def test_dedicated_deploy_pins_four_public_origins_and_runtime_db() -> None:
     assert 'values["PERSIST_PROVIDER_RESULTS"] = "1"' in deploy
     assert 'origin_url="$(git remote get-url origin)"' in deploy
     assert 'git ls-remote "$origin_url" refs/heads/main' in deploy
+    assert "docker compose version" in deploy
+    assert "docker buildx version" in deploy
     assert "gh auth" not in deploy
     assert "GITHUB_REPO" not in deploy
     assert '"$API_ORIGIN/yookassa/webhook"' in deploy

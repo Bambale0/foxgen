@@ -145,6 +145,7 @@ TELEGRAM_WEBHOOK_IP_ADDRESS=94.26.90.168
 After each deploy, the system menu must be reconciled to the native quick-command launcher (`MenuButtonCommands`). The registered quick commands are `/photo`, `/video`, `/music`, `/motion`, `/feed`, `/trends`, `/balance`, `/start`; creator commands must interrupt stale FSM/assistant state and route directly to their product flow.
 
 CI already validates production Docker image/runtime imports before the deploy workflow is allowed to act.
+Neuron must provide Docker Engine, Docker Compose v2 and the Docker Buildx CLI plugin; the deploy script checks all three before changing the runtime.
 
 ### Docker/containerd retention
 

@@ -34,6 +34,18 @@ if [[ -n "$LANDING_ORIGIN" && ! "$LANDING_ORIGIN" =~ ^https://[^/]+$ ]]; then
 fi
 
 cd "$PROJECT_DIR"
+command -v docker >/dev/null 2>&1 || {
+  echo "Docker CLI is required on the HappyFox production host" >&2
+  exit 1
+}
+docker compose version >/dev/null 2>&1 || {
+  echo "Docker Compose v2 plugin is required on the HappyFox production host" >&2
+  exit 1
+}
+docker buildx version >/dev/null 2>&1 || {
+  echo "Docker Buildx CLI plugin is required on the HappyFox production host" >&2
+  exit 1
+}
 [[ -s .env && -s "$RUNTIME_ENV" ]] || {
   echo "HappyFox production env files are missing" >&2
   exit 1
