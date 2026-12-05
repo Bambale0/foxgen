@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import uuid
 from typing import Any
 
@@ -11,6 +12,12 @@ from . import neironych_jobs as jobs, neironych_routing as routing
 logger = logging.getLogger(__name__)
 
 
+def _legacy_fallback() -> None:
+    if os.getenv("NEURONYCH_ONLY") == "1":
+        raise ContractError("These options are unavailable with Neironych")
+    return None
+
+
 async def image(
     *, user: Any, telegram_id: int, product: str, prompt: str, ratio: str,
     references: list[str], quality: str, cost: float,
@@ -18,7 +25,7 @@ async def image(
 ) -> dict[str, Any] | None:
     provider_model = await routing.media_model(product)
     if provider_model is None:
-        return None
+        return _legacy_fallback()
     if provider_model == 'nano-banana-2' and (
         len(references) > 3
         or ratio not in {'1:1', '16:9', '9:16', '4:3', '3:4'}
@@ -29,7 +36,7 @@ async def image(
             product,
             provider_model,
         )
-        return None
+        return _legacy_fallback()
     key = f'happyfox-image-{uuid.uuid4().hex}'
     options: dict[str, Any] = {'images': references, 'ratio': ratio}
     quality_lower = str(quality or "").lower()
@@ -100,16 +107,16 @@ def seedance25_native_options(payload: dict[str, Any]) -> dict[str, Any] | None:
         or bool(payload.get('web_search'))
         or bool(payload.get('nsfw_checker'))
     ):
-        return None
+        return _legacy_fallback()
 
     generate_audio = payload.get("generate_audio", True)
     if type(generate_audio) is not bool:
-        return None
+        return _legacy_fallback()
     scenario = str(payload.get('scenario') or 'text')
     ratio = str(payload.get('ratio') or '16:9')
     if scenario in {'text', 'multimodal'} and ratio == 'adaptive':
         # Current partner contract explicitly forbids adaptive for text/ref mode.
-        return None
+        return _legacy_fallback()
     generation_type = (
         'text'
         if scenario == 'text'
@@ -139,18 +146,18 @@ async def video(
 ) -> dict[str, Any] | None:
     provider_model = await routing.media_model(product)
     if provider_model is None:
-        return None
+        return _legacy_fallback()
     if product == 'grok_imagine_v15':
         if not options.get('start_image') and not options.get('images'):
             # Preserve the existing HappyFox Grok product contract: image-to-video.
-            return None
+            return _legacy_fallback()
         if str(options.get('resolution') or '').lower() == '1080p':
             logger.info(
                 'neironych_capability_fallback product=%s provider_model=%s reason=grok_i2v_1080p',
                 product,
                 provider_model,
             )
-            return None
+            return _legacy_fallback()
     request = video_request(
         provider_model,
         prompt,
