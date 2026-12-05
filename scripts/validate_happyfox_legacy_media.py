@@ -225,6 +225,17 @@ def validate_legacy_media(
 
     if legacy_count and rewrite_old_origin:
         _sql(container, database, _rewrite_sql(new_origin))
+        remaining_records = _load_records(container, database)
+        remaining = [
+            url
+            for record in remaining_records
+            for url in record_urls(record)
+            if normalize_host(urlsplit(url).hostname) in OLD_MEDIA_HOSTS
+        ]
+        if remaining:
+            raise RuntimeError(
+                "legacy media URL rewrite did not remove every old-origin reference"
+            )
         print("legacy_media_urls_rewritten=yes")
     elif legacy_count:
         print("legacy_media_urls_rewritten=no")
