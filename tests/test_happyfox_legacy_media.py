@@ -87,17 +87,17 @@ def test_all_media_must_exist_before_rewrite(
     target.parent.mkdir(parents=True)
     target.write_bytes(b"image")
     calls: list[str] = []
-    monkeypatch.setattr(
-        media,
-        "_load_records",
-        lambda *_args: [
+    records = [
+        [
             {
                 "table": "saved_references",
                 "id": 1,
                 "url": "https://alena.нейроныч.online/uploads/refs/image/1/a.png",
             }
         ],
-    )
+        [],
+    ]
+    monkeypatch.setattr(media, "_load_records", lambda *_args: records.pop(0))
     monkeypatch.setattr(
         media,
         "_sql",
