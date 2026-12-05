@@ -706,6 +706,19 @@ def get_saved_reference_picker_keyboard(reference_id: int, current_index: int, t
     return builder.as_markup()
 
 
+# Animated custom emoji from the HappyFoxModelGems_by_AlePolbot set.
+_PHOTO_MODEL_ICONS = {
+    "nano-banana-2-lite": "5233253419216579155",
+    "banana_pro": "5233253419216579155",
+    "banana_2": "5233253419216579155",
+    "seedream_5_pro": "5233612195014685023",
+    "seedream_edit": "5233612195014685023",
+    "grok_imagine_i2i": "5233425643110182909",
+    "wan_27": "5233228723154628238",
+    "flux_pro": "5233420965890797437",
+}
+
+
 def get_image_model_selection_keyboard(current_service: str = "banana_pro"):
     builder = InlineKeyboardBuilder()
     model_rows = [
@@ -726,7 +739,11 @@ def get_image_model_selection_keyboard(current_service: str = "banana_pro"):
     for model_row in model_rows:
         model_key, callback_data, label, cost = model_row[:4]
         check = "✅ " if current_service == model_key else ""
-        builder.row(InlineKeyboardButton(text=f"{check}{label} • {cost}🐾", callback_data=callback_data))
+        builder.row(InlineKeyboardButton(
+            text=f"{check}{label} • {cost}🐾",
+            callback_data=callback_data,
+            icon_custom_emoji_id=_PHOTO_MODEL_ICONS.get(model_key),
+        ))
     builder.row(InlineKeyboardButton(text="🏠 Главное меню", callback_data="back_main"))
     return builder.as_markup()
 
