@@ -20,6 +20,25 @@ TELEGRAM_BUTTON_EMOJI_SETTING_KEY = "telegram_button_emoji_ids"
 TELEGRAM_BUTTON_EMOJI_MAX_ENTRIES = 64
 TELEGRAM_BUTTON_EMOJI_CACHE_SECONDS = 5.0
 
+# Animated Telegram emoji for the HappyFox home keyboard.
+_HOME_MENU_EMOJI_IDS = {
+    "🚀": "5445284980978621387",
+    "🖼": "5375074927252621134",
+    "🎙": "5382013970905309819",
+    "🎬": "5375464961822695044",
+    "🎵": "5188621441926438751",
+    "🎯": "5350460637182993292",
+    "🔥": "5420315771991497307",
+    "✨": "5472164874886846699",
+    "🔷": "5471952986970267163",
+    "🤖": "5372981976804366741",
+    "🔗": "5375129357373165375",
+    "💬": "5465300082628763143",
+    "🐾": "5188308218551475917",
+    "🤝": "5357080225463149588",
+    "💳": "5377599075237502153",
+}
+
 TELEGRAM_DANGER_BUTTON_TERMS = (
     "отмена",
     "отменить",
@@ -183,6 +202,10 @@ def style_telegram_markup(
         if emoji_ids is not None
         else telegram_menu_emoji_ids()
     )
+    callbacks = {button.callback_data for row in markup.inline_keyboard for button in row}
+    if {"create_image_text_new", "omni_mode_audio", "menu_balance", "menu_partner"} <= callbacks:
+        configured = {**_HOME_MENU_EMOJI_IDS, **configured}
+
     emoji_prefixes = sorted(
         (
             (prefix, emoji_id)
