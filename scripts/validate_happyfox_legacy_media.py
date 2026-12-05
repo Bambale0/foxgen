@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
@@ -49,8 +50,6 @@ def _run(args: list[str], *, input_text: str | None = None) -> str:
 
 
 def _validate_identifier(value: str, label: str) -> str:
-    import re
-
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
         raise ValueError(f"{label} must be a simple SQL identifier")
     if label == "database name" and value in {"postgres", "template0", "template1"}:
